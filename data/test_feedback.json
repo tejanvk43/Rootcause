@@ -1,0 +1,19 @@
+{
+  "feedback_history": [
+    {
+      "id": "868b902b",
+      "query": "nginx won't start",
+      "suggestion": {
+        "action": "restart_service",
+        "confidence": 0.75
+      },
+      "worked": true,
+      "rating": 5,
+      "improvement": 1.0,
+      "user_comment": null,
+      "better_solution": null,
+      "submitted_at": "2026-01-30T20:08:45.364950"
+    }
+  ],
+  "saved_at": "2026-01-30T20:08:45.365050"
+}

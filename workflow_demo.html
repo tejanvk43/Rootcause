@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SystemStateRAG - AI Integration Workflow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            background: #e9e9e9;
+        }
+
+        .tab.active {
+            background: white;
+            border-bottom: 3px solid #667eea;
+            color: #667eea;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .workflow-diagram {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            margin: 30px 0;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .workflow-step:hover {
+            transform: translateX(10px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .step-number {
+            min-width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .step-content h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .step-content p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .demo-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .demo-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .chat-demo {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .message {
+            margin: 15px 0;
+            padding: 15px 20px;
+            border-radius: 20px;
+            max-width: 80%;
+            animation: slideIn 0.5s;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .ai-message {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .system-check {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .feature-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            border-top: 4px solid #667eea;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.2);
+        }
+
+        .feature-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .feature-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feature-card li {
+            padding: 8px 0;
+            color: #666;
+            padding-left: 25px;
+            position: relative;
+        }
+
+        .feature-card li:before {
+            content: "✓";
+            color: #667eea;
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .code-block .comment {
+            color: #6c6;
+        }
+
+        .code-block .keyword {
+            color: #f92672;
+        }
+
+        .code-block .string {
+            color: #e6db74;
+        }
+
+        .interactive-demo {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-active {
+            background: #28a745;
+        }
+
+        .status-inactive {
+            background: #dc3545;
+        }
+
+        .architecture-diagram {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .component {
+            background: #f8f9fa;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .component:hover {
+            background: #667eea;
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .arrow {
+            text-align: center;
+            color: #667eea;
+            font-size: 2em;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 SystemStateRAG AI Integration</h1>
+            <p>Real-time System State Analysis for AI Coding Tools</p>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('workflow')">📊 Workflow</div>
+            <div class="tab" onclick="showTab('demo')">💬 Live Demo</div>
+            <div class="tab" onclick="showTab('architecture')">🏗️ Architecture</div>
+            <div class="tab" onclick="showTab('features')">✨ Features</div>
+            <div class="tab" onclick="showTab('setup')">⚙️ Setup</div>
+        </div>
+
+        <div class="content">
+            <!-- Workflow Tab -->
+            <div id="workflow" class="tab-content active">
+                <h2 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">How It Works</h2>
+                <p style="font-size: 1.1em; color: #666; margin-bottom: 30px;">
+                    Your AI coding tool now has direct access to your system state through the MCP server.
+                    Here's the complete workflow:
+                </p>
+
+                <div class="workflow-diagram">
+                    <div class="workflow-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h3>You Write Code</h3>
+                            <p>Working in Claude Desktop, Cursor, or Windsurf. An error occurs in your application.</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h3>You Ask AI</h3>
+                            <p>Simply ask: "Why is this failing?" or "What's using port 5000?"</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h3>AI Tool Calls MCP Server</h3>
+                            <p>Claude/Cursor automatically calls your local MCP server via stdio protocol. No manual tool invocation needed.</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <h3>System State Capture</h3>
+                            <p>MCP server captures: running services, network ports, processes, memory, CPU, security settings, environment variables, and recent logs.</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <h3>Local LLM Analysis</h3>
+                            <p>Your local phi3:mini model analyzes the error with full system context. All processing happens on YOUR machine - complete privacy!</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <h3>Intelligent Diagnosis</h3>
+                            <p>Combines rule-based detection (port conflicts, permissions, missing modules) with LLM deep analysis.</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-step">
+                        <div class="step-number">7</div>
+                        <div class="step-content">
+                            <h3>AI Responds with Solution</h3>
+                            <p>Claude/Cursor presents you with: root cause, why it's happening on YOUR system, exact fix with real PIDs/ports/paths, and prevention tips.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demo Tab -->
+            <div id="demo" class="tab-content">
+                <div class="demo-section">
+                    <h2>🎬 Interactive Example</h2>
+                    <p style="color: #666; margin-bottom: 20px;">See how the AI helps you debug a real error</p>
+
+                    <div class="chat-demo">
+                        <div class="message user-message">
+                            I'm getting "Address already in use" when I run my Flask app. What's wrong?
+                        </div>
+
+                        <div class="system-check">
+                            🔍 Calling MCP: analyze_runtime_error()<br>
+                            📊 Capturing system state...<br>
+                            🔌 Checking network ports...<br>
+                            🤖 Querying local LLM (phi3:mini)...
+                        </div>
+
+                        <div class="message ai-message">
+                            <strong>I found the issue!</strong><br><br>
+                            
+                            <strong>Root Cause:</strong><br>
+                            Port 5000 is already being used by python.exe (PID 8432). This is a previous instance of your Flask app that didn't shut down properly.<br><br>
+                            
+                            <strong>System Analysis:</strong><br>
+                            • Port 5000: In use by python.exe<br>
+                            • Process PID: 8432<br>
+                            • Started: 10:23 AM (2 hours ago)<br>
+                            • Firewall: Allows port 5000<br>
+                            • Your OS: Windows 11<br><br>
+                            
+                            <strong>Solutions:</strong><br>
+                            1. <strong>Kill the process:</strong> <code>taskkill /PID 8432 /F</code><br>
+                            2. <strong>Use different port:</strong> <code>app.run(port=5001)</code><br>
+                            3. <strong>Auto-detect port:</strong> I can add code to find an available port automatically<br><br>
+                            
+                            <strong>Prevention:</strong><br>
+                            This often happens when you stop debugging abruptly (Ctrl+C). Consider adding proper cleanup handlers.<br><br>
+                            
+                            Would you like me to implement automatic port selection?
+                        </div>
+
+                        <div class="message user-message">
+                            Yes, add automatic port selection
+                        </div>
+
+                        <div class="message ai-message">
+                            <strong>Code updated!</strong> Added this to your Flask app:<br><br>
+                            <div class="code-block">
+<span class="keyword">import</span> socket
+
+<span class="keyword">def</span> find_free_port(start=<span class="string">5000</span>, end=<span class="string">5100</span>):
+    <span class="keyword">for</span> port <span class="keyword">in</span> range(start, end):
+        <span class="keyword">try</span>:
+            sock = socket.socket()
+            sock.bind((<span class="string">''</span>, port))
+            sock.close()
+            <span class="keyword">return</span> port
+        <span class="keyword">except</span> OSError:
+            <span class="keyword">continue</span>
+    <span class="keyword">raise</span> RuntimeError(<span class="string">'No free ports'</span>)
+
+<span class="keyword">if</span> __name__ == <span class="string">'__main__'</span>:
+    port = find_free_port()
+    print(f<span class="string">'Starting on port {port}'</span>)
+    app.run(port=port)
+                            </div>
+                            Now your app will automatically find an available port! ✨
+                        </div>
+                    </div>
+
+                    <div class="demo-controls">
+                        <button class="btn btn-primary" onclick="animateDemo()">▶️ Replay Demo</button>
+                        <button class="btn btn-secondary" onclick="showMoreExamples()">📚 More Examples</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Architecture Tab -->
+            <div id="architecture" class="tab-content">
+                <h2 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">System Architecture</h2>
+                
+                <div class="architecture-diagram">
+                    <div class="component">
+                        <h3>👨‍💻 You (Developer)</h3>
+                        <p>Coding in Claude/Cursor/Windsurf</p>
+                    </div>
+
+                    <div class="arrow">↓</div>
+
+                    <div class="component">
+                        <h3>🤖 AI Coding Tool</h3>
+                        <p>Claude Desktop, Cursor, Windsurf<br>
+                        <small>Receives your questions & calls MCP tools</small></p>
+                    </div>
+
+                    <div class="arrow">↓ MCP Protocol</div>
+
+                    <div class="component">
+                        <h3>🔌 MCP Server (Your PC)</h3>
+                        <p>SystemStateRAG MCP Server<br>
+                        <small>9 tools: state capture, error analysis, diagnostics</small></p>
+                    </div>
+
+                    <div class="arrow">↓</div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="component">
+                            <h3>📊 System State Capture</h3>
+                            <p>Captures live system data:<br>
+                            • Services<br>
+                            • Network & Ports<br>
+                            • Processes<br>
+                            • Memory/CPU<br>
+                            • Security<br>
+                            • Logs</p>
+                        </div>
+
+                        <div class="component">
+                            <h3>🧠 Local LLM (phi3:mini)</h3>
+                            <p>Analyzes with context:<br>
+                            • Error patterns<br>
+                            • System state<br>
+                            • Root cause<br>
+                            • Solutions<br>
+                            • Prevention<br>
+                            <span class="status-indicator status-active"></span> <small>Running via Ollama</small></p>
+                        </div>
+                    </div>
+
+                    <div class="arrow">↑ Returns Comprehensive Analysis</div>
+
+                    <div class="component" style="background: #d4edda; border-color: #28a745;">
+                        <h3>✅ Solution Delivered</h3>
+                        <p>AI presents: Root cause + System-specific fix + Code changes</p>
+                    </div>
+                </div>
+
+                <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 20px; margin-top: 30px; border-radius: 10px;">
+                    <strong>🔒 Privacy First:</strong> All system analysis happens locally on YOUR machine. 
+                    Only your question and the AI's answer go to the cloud. System state, logs, and LLM analysis stay private.
+                </div>
+            </div>
+
+            <!-- Features Tab -->
+            <div id="features" class="tab-content">
+                <h2 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">Features & Capabilities</h2>
+
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <h3>🔍 Error Analysis</h3>
+                        <ul>
+                            <li>Port conflicts detection</li>
+                            <li>Permission errors</li>
+                            <li>Missing dependencies</li>
+                            <li>Connection failures</li>
+                            <li>Memory issues</li>
+                            <li>Service failures</li>
+                        </ul>
+                    </div>
+
+                    <div class="feature-card">
+                        <h3>📊 System Monitoring</h3>
+                        <ul>
+                            <li>CPU & Memory usage</li>
+                            <li>Disk space & I/O</li>
+                            <li>Network connections</li>
+                            <li>Running processes</li>
+                            <li>Service status</li>
+                            <li>Port availability</li>
+                        </ul>
+                    </div>
+
+                    <div class="feature-card">
+                        <h3>🔐 Security Checks</h3>
+                        <ul>
+                            <li>Firewall status</li>
+                            <li>Antivirus status</li>
+                            <li>Open ports analysis</li>
+                            <li>User permissions</li>
+                            <li>Security policies</li>
+                            <li>UAC/SELinux status</li>
+                        </ul>
+                    </div>
+
+                    <div class="feature-card">
+                        <h3>🤖 AI-Powered</h3>
+                        <ul>
+                            <li>Local LLM analysis</li>
+                            <li>Context-aware diagnosis</li>
+                            <li>Root cause detection</li>
+                            <li>Solution generation</li>
+                            <li>Prevention tips</li>
+                            <li>Code suggestions</li>
+                        </ul>
+                    </div>
+
+                    <div class="feature-card">
+                        <h3>🚀 Developer Tools</h3>
+                        <ul>
+                            <li>9 MCP tools</li>
+                            <li>Real-time state capture</li>
+                            <li>Recent error logs</li>
+                            <li>System changes tracking</li>
+                            <li>Compatibility checks</li>
+                            <li>Comprehensive diagnostics</li>
+                        </ul>
+                    </div>
+
+                    <div class="feature-card">
+                        <h3>🔒 Privacy & Speed</h3>
+                        <ul>
+                            <li>Local processing</li>
+                            <li>No data leaves PC</li>
+                            <li>Fast responses (&lt;5s)</li>
+                            <li>Offline capable</li>
+                            <li>Secure by design</li>
+                            <li>Open source</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Setup Tab -->
+            <div id="setup" class="tab-content">
+                <h2 style="color: #667eea; font-size: 2em; margin-bottom: 20px;">⚙️ Quick Setup</h2>
+
+                <div class="demo-section">
+                    <h3 style="margin-bottom: 15px;">Step 1: Start Services</h3>
+                    <div class="code-block">
+<span class="comment"># Terminal 1: Start Ollama (your local AI)</span>
+ollama serve
+
+<span class="comment"># Terminal 2: Start MCP Server</span>
+cd C:\Users\Teja\Desktop\Syswhisper
+.\env\Scripts\activate
+python mcp_server.py
+                    </div>
+                </div>
+
+                <div class="demo-section">
+                    <h3 style="margin-bottom: 15px;">Step 2: Configure AI Tool</h3>
+                    <p style="color: #666; margin-bottom: 15px;">For <strong>Claude Desktop</strong>, edit: <code>%APPDATA%\Claude\claude_desktop_config.json</code></p>
+                    <div class="code-block">
+{
+  <span class="string">"mcpServers"</span>: {
+    <span class="string">"system-state"</span>: {
+      <span class="string">"command"</span>: <span class="string">"C:\\Users\\Teja\\Desktop\\Syswhisper\\env\\Scripts\\python.exe"</span>,
+      <span class="string">"args"</span>: [<span class="string">"C:\\Users\\Teja\\Desktop\\Syswhisper\\mcp_server.py"</span>]
+    }
+  }
+}
+                    </div>
+                </div>
+
+                <div class="demo-section">
+                    <h3 style="margin-bottom: 15px;">Step 3: Restart & Test</h3>
+                    <p style="color: #666; margin-bottom: 15px;">Restart Claude/Cursor, then ask:</p>
+                    <div style="background: white; padding: 20px; border-radius: 10px; border-left: 4px solid #667eea;">
+                        <p style="color: #667eea; font-weight: bold; margin-bottom: 10px;">Try these questions:</p>
+                        <ul style="list-style: none; padding: 0;">
+                            <li style="padding: 8px 0;">💬 "Can you check my system state?"</li>
+                            <li style="padding: 8px 0;">💬 "Is port 5000 available?"</li>
+                            <li style="padding: 8px 0;">💬 "Why is my app slow?"</li>
+                            <li style="padding: 8px 0;">💬 "What services are running?"</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="demo-section">
+                    <h3 style="margin-bottom: 15px;">System Status</h3>
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                        <div style="background: white; padding: 20px; border-radius: 10px;">
+                            <p><span class="status-indicator status-active"></span> <strong>Ollama Server</strong></p>
+                            <p style="color: #666; font-size: 0.9em; margin-left: 20px;">http://localhost:11434</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px;">
+                            <p><span class="status-indicator status-active"></span> <strong>MCP Server</strong></p>
+                            <p style="color: #666; font-size: 0.9em; margin-left: 20px;">stdio connection</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px;">
+                            <p><span class="status-indicator status-active"></span> <strong>Local LLM</strong></p>
+                            <p style="color: #666; font-size: 0.9em; margin-left: 20px;">phi3:mini ready</p>
+                        </div>
+                        <div style="background: white; padding: 20px; border-radius: 10px;">
+                            <p><span class="status-indicator status-active"></span> <strong>System Capture</strong></p>
+                            <p style="color: #666; font-size: 0.9em; margin-left: 20px;">Monitoring active</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="background: #d4edda; border-left: 4px solid #28a745; padding: 20px; margin-top: 30px; border-radius: 10px;">
+                    <h3 style="color: #155724; margin-bottom: 10px;">✅ You're Ready!</h3>
+                    <p style="color: #155724;">Your AI coding tool now has full access to your system state. 
+                    Code normally, and when issues arise, just ask your AI tool - it will automatically check your system!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab');
+            const contents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            // Show selected tab
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        function animateDemo() {
+            alert('Demo animation would replay the conversation. In a full implementation, this would animate each message appearing sequentially.');
+        }
+
+        function showMoreExamples() {
+            alert('More examples:\n\n' +
+                  '1. "ModuleNotFoundError: No module named pandas"\n' +
+                  '   → AI checks your venv and suggests: pip install pandas\n\n' +
+                  '2. "PermissionError: Access denied"\n' +
+                  '   → AI checks UAC and suggests running as admin\n\n' +
+                  '3. "My app is slow"\n' +
+                  '   → AI checks CPU/memory and finds ChromaDB indexing\n\n' +
+                  'See TEST_INTEGRATION.md for full examples!');
+        }
+
+        // Add some interactive effects
+        document.querySelectorAll('.workflow-step').forEach((step, index) => {
+            step.style.animationDelay = (index * 0.1) + 's';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+{
+  "timestamp": "2026-01-30T23:47:51.322083",
+  "platform": "windows",
+  "cpu": {
+    "usage_percent": 1.8,
+    "count": 64,
+    "load_average": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "memory": {
+    "total_mb": 130978,
+    "available_mb": 115484,
+    "used_mb": 15493,
+    "usage_percent": 11.8
+  },
+  "disk": [
+    {
+      "device": "C:\\",
+      "mountpoint": "C:\\",
+      "fstype": "NTFS",
+      "total_gb": 278,
+      "used_gb": 241,
+      "free_gb": 36,
+      "usage_percent": 86.8
+    }
+  ],
+  "network": {
+    "bytes_sent_mb": 14581,
+    "bytes_recv_mb": 61887,
+    "packets_sent": 48021015,
+    "packets_recv": 92581388,
+    "errors_in": 0,
+    "errors_out": 0,
+    "drops_in": 247,
+    "drops_out": 0
+  },
+  "processes": [
+    {
+      "pid": 0,
+      "name": "System Idle Process",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.0,
+      "status": "running"
+    },
+    {
+      "pid": 4,
+      "name": "System",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.0,
+      "status": "running"
+    },
+    {
+      "pid": 560,
+      "name": "",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.41,
+      "status": "stopped"
+    },
+    {
+      "pid": 748,
+      "name": "Registry",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.08,
+      "status": "running"
+    },
+    {
+      "pid": 936,
+      "name": "svchost.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.01,
+      "status": "running"
+    },
+    {
+      "pid": 1320,
+      "name": "smss.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.0,
+      "status": "running"
+    },
+    {
+      "pid": 1376,
+      "name": "svchost.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.01,
+      "status": "running"
+    },
+    {
+      "pid": 1412,
+      "name": "svchost.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.01,
+      "status": "running"
+    },
+    {
+      "pid": 1452,
+      "name": "svchost.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.01,
+      "status": "running"
+    },
+    {
+      "pid": 1468,
+      "name": "csrss.exe",
+      "cpu_percent": 0.0,
+      "memory_percent": 0.0,
+      "status": "running"
+    }
+  ],
+  "services": [
+    {
+      "name": "Appinfo",
+      "status": 4,
+      "display_name": "Application Information"
+    },
+    {
+      "name": "AppMgmt",
+      "status": 4,
+      "display_name": "Application Management"
+    },
+    {
+      "name": "ArcProxy",
+      "status": 4,
+      "display_name": "Azure Arc Proxy"
+    },
+    {
+      "name": "BFE",
+      "status": 4,
+      "display_name": "Base Filtering Engine"
+    },
+    {
+      "name": "BrokerInfrastructure",
+      "status": 4,
+      "display_name": "Background Tasks Infrastructure Service"
+    },
+    {
+      "name": "camsvc",
+      "status": 4,
+      "display_name": "Capability Access Manager Service"
+    },
+    {
+      "name": "cbdhsvc_1ba60e41",
+      "status": 4,
+      "display_name": "Clipboard User Service_1ba60e41"
+    },
+    {
+      "name": "CDPSvc",
+      "status": 4,
+      "display_name": "Connected Devices Platform Service"
+    },
+    {
+      "name": "CDPUserSvc_1ba60e41",
+      "status": 4,
+      "display_name": "Connected Devices Platform User Service_1ba60e41"
+    },
+    {
+      "name": "CertPropSvc",
+      "status": 4,
+      "display_name": "Certificate Propagation"
+    },
+    {
+      "name": "chromoting",
+      "status": 4,
+      "display_name": "Chrome Remote Desktop Service"
+    },
+    {
+      "name": "CoreMessagingRegistrar",
+      "status": 4,
+      "display_name": "CoreMessaging"
+    },
+    {
+      "name": "CryptSvc",
+      "status": 4,
+      "display_name": "Cryptographic Services"
+    },
+    {
+      "name": "DcomLaunch",
+      "status": 4,
+      "display_name": "DCOM Server Process Launcher"
+    },
+    {
+      "name": "Dhcp",
+      "status": 4,
+      "display_name": "DHCP Client"
+    },
+    {
+      "name": "DiagTrack",
+      "status": 4,
+      "display_name": "Connected User Experiences and Telemetry"
+    },
+    {
+      "name": "DispBrokerDesktopSvc",
+      "status": 4,
+      "display_name": "Display Policy Service"
+    },
+    {
+      "name": "Dnscache",
+      "status": 4,
+      "display_name": "DNS Client"
+    },
+    {
+      "name": "DPS",
+      "status": 4,
+      "display_name": "Diagnostic Policy Service"
+    },
+    {
+      "name": "DsSvc",
+      "status": 4,
+      "display_name": "Data Sharing Service"
+    }
+  ]
+}

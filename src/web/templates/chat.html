@@ -94,6 +94,9 @@
                 <a href="/chat" class="px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700">
                     <i class="fas fa-comments mr-2"></i>AI Chat
                 </a>
+                <button onclick="viewCurrentState()" class="px-3 py-2 rounded-md hover:bg-gray-700">
+                    <i class="fas fa-file-code mr-2"></i>View State
+                </button>
                 <span id="llm-status" class="text-sm px-2 py-1 rounded bg-gray-700">
                     <i class="fas fa-circle text-yellow-500 mr-1"></i>Checking...
                 </span>
@@ -135,6 +138,26 @@
 
         <!-- Input Area -->
         <div class="bg-gray-800 rounded-lg p-4">
+            <!-- Settings -->
+            <div class="flex items-center justify-between mb-3 pb-3 border-b border-gray-700">
+                <div class="flex items-center space-x-6">
+                    <!-- History Toggle -->
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-400">Use History:</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="history-toggle" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                        </label>
+                        <span id="history-label" class="text-sm font-medium text-green-400">
+                            <i class="fas fa-check mr-1"></i>Enabled
+                        </span>
+                    </div>
+                </div>
+                <div id="mode-description" class="text-xs text-gray-500">
+                    Prioritizes current state, history is optional
+                </div>
+            </div>
+            
             <div class="flex items-end space-x-3">
                 <div class="flex-1">
                     <textarea id="query-input" 
@@ -169,6 +192,18 @@
 
         // ...existing code...
 
+        // History toggle
+        document.getElementById('history-toggle').addEventListener('change', function() {
+            const label = document.getElementById('history-label');
+            if (this.checked) {
+                label.innerHTML = '<i class="fas fa-check mr-1"></i>Enabled';
+                label.className = 'text-sm font-medium text-green-400';
+            } else {
+                label.innerHTML = '<i class="fas fa-times mr-1"></i>Disabled';
+                label.className = 'text-sm font-medium text-gray-400';
+            }
+        });
+
         async function checkLLMStatus() {
             try {
                 const response = await fetch('/api/stats');
@@ -188,8 +223,6 @@
                 console.error('Failed to check status:', error);
             }
         }
-
-        // ...existing code...
 
         function handleKeyDown(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -214,12 +247,19 @@
             showTyping();
             
             try {
+                // Get history toggle state
+                const useHistory = document.getElementById('history-toggle').checked;
+                
+                // Use simple RAG with current state prioritization
                 const response = await fetch('/api/query', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query, top_k: 5 }),
+                    body: JSON.stringify({ 
+                        query, 
+                        use_history: useHistory,
+                        top_k: 3 
+                    }),
                 });
-                
                 const data = await response.json();
                 
                 // Remove typing indicator
@@ -228,9 +268,8 @@
                 if (data.error) {
                     addMessage('ai', `Error: ${data.error}`, [], 0);
                 } else {
-                    // Handle null/empty responses
                     const answer = data.answer || 'No response generated. Please try rephrasing your question.';
-                    addMessage('ai', answer, data.sources || [], data.confidence || 0);
+                    addMessage('ai', answer, data.sources || [], data.confidence || 0, data);
                 }
                 
             } catch (error) {
@@ -238,11 +277,133 @@
                 addMessage('ai', `Failed to get response: ${error.message}`, [], 0);
             }
         }
+        
+        function formatMultiAgentResponse(data) {
+            let response = '';
+            
+            // Add diagnosis
+            if (data.diagnosis) {
+                const issues = data.diagnosis.issues || [];
+                const components = data.diagnosis.components || [];
+                const detectedTypes = data.diagnosis.detected_types || [];
+                
+                if (issues.length > 0 || detectedTypes.length > 0) {
+                    response += '## 🔍 Analysis\n';
+                    if (issues.length > 0) {
+                        response += `Found **${issues.length} relevant item(s)**`;
+                    }
+                    if (components.length > 0) {
+                        response += ` involving: \`${components.join('`, `')}\``;
+                    }
+                    if (detectedTypes.length > 0) {
+                        response += `\n\n**Detected patterns:** ${detectedTypes.join(', ')}`;
+                    }
+                    response += '\n\n';
+                }
+            }
+            
+            // Add fallback analysis if present
+            if (data.fallback_analysis) {
+                const analysis = data.fallback_analysis;
+                
+                // Recent activity
+                if (analysis.recent_activity) {
+                    response += '## 📋 Recent Activity\n';
+                    for (const item of analysis.recent_activity) {
+                        response += `- **${item.component}**: ${item.type}`;
+                        if (item.timestamp) {
+                            response += ` (${new Date(item.timestamp).toLocaleString()})`;
+                        }
+                        response += '\n';
+                        if (item.summary) {
+                            response += `  > ${item.summary}\n`;
+                        }
+                    }
+                    response += '\n';
+                }
+                
+                // Component changes
+                if (analysis.component_changes) {
+                    response += '## 🔄 Component Changes\n';
+                    for (const item of analysis.component_changes) {
+                        const severity = item.severity || 'info';
+                        const icon = severity === 'error' ? '❌' : severity === 'warning' ? '⚠️' : 'ℹ️';
+                        response += `${icon} **${item.component}**: ${item.type}`;
+                        if (item.timestamp) {
+                            response += ` (${new Date(item.timestamp).toLocaleString()})`;
+                        }
+                        response += '\n';
+                    }
+                    response += '\n';
+                }
+                
+                // Hints
+                if (analysis.hint) {
+                    response += `\n💡 **Tip:** ${analysis.hint}\n`;
+                }
+            }
+            
+            // Add root cause
+            if (data.root_cause && data.root_cause.primary) {
+                response += '## 🎯 Root Cause\n';
+                response += `**${data.root_cause.primary}**\n\n`;
+                
+                if (data.root_cause.causal_chain && data.root_cause.causal_chain.length > 1) {
+                    response += '**Causal Chain:** ';
+                    response += data.root_cause.causal_chain.join(' → ');
+                    response += '\n\n';
+                }
+                
+                if (data.root_cause.confidence) {
+                    response += `*Confidence: ${(data.root_cause.confidence * 100).toFixed(0)}%*\n\n`;
+                }
+            }
+            
+            // Add recommended fix
+            if (data.recommended_fix) {
+                response += '## 🔧 Recommended Fix\n';
+                response += `**${data.recommended_fix.explanation}**\n\n`;
+                
+                if (data.recommended_fix.safe) {
+                    response += '✅ Safe to execute\n';
+                }
+                if (data.recommended_fix.reversible) {
+                    response += '↩️ Reversible\n';
+                }
+                response += '\n';
+                
+                if (data.recommended_fix.script) {
+                    response += '```bash\n' + data.recommended_fix.script.trim() + '\n```\n\n';
+                }
+                
+                if (data.recommended_fix.undo_script && data.recommended_fix.reversible) {
+                    response += '<details><summary>Undo Script</summary>\n\n```bash\n' + 
+                                data.recommended_fix.undo_script.trim() + '\n```\n</details>\n';
+                }
+            }
+            
+            // Fallback message (only if no other content)
+            if (!response && data.fallback_message) {
+                response = data.fallback_message;
+            }
+            
+            // Add confidence footer
+            if (data.overall_confidence) {
+                response += `\n---\n*Confidence: ${(data.overall_confidence * 100).toFixed(0)}% | Agents: ${(data.agents_used || []).join(', ')}*`;
+            }
+            
+            return response || 'No analysis available. Try a more specific question.';
+        }
 
-        function addMessage(type, content, sources = [], confidence = 0) {
+        function addMessage(type, content, sources = [], confidence = 0, extraData = null) {
             const messages = document.getElementById('messages');
             const div = document.createElement('div');
             div.className = `flex ${type === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const isMultiAgent = extraData?.multi_agent_result !== undefined;
+            const iconClass = isMultiAgent ? 'fa-brain' : 'fa-robot';
+            const bgClass = isMultiAgent ? 'bg-green-600' : 'bg-indigo-600';
+            const assistantName = isMultiAgent ? 'Multi-Agent System' : 'SystemStateRAG Assistant';
             
             if (type === 'user') {
                 div.innerHTML = `
@@ -255,12 +416,12 @@
                 div.innerHTML = `
                     <div class="message-ai rounded-lg p-4 max-w-3xl">
                         <div class="flex items-start space-x-3">
-                            <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center flex-shrink-0">
-                                <i class="fas fa-robot text-sm"></i>
+                            <div class="w-8 h-8 rounded-full ${bgClass} flex items-center justify-center flex-shrink-0">
+                                <i class="fas ${iconClass} text-sm"></i>
                             </div>
                             <div class="flex-1">
                                 <div class="flex items-center space-x-2 mb-2">
-                                    <p class="text-sm text-gray-400">SystemStateRAG Assistant</p>
+                                    <p class="text-sm text-gray-400">${assistantName}</p>
                                     ${confidence > 0 ? `
                                         <span class="text-xs px-2 py-0.5 rounded-full ${
                                             confidence > 0.7 ? 'bg-green-900 text-green-300' :
@@ -274,15 +435,49 @@
                                 <div class="prose prose-invert text-gray-200">
                                     ${content ? marked.parse(content) : 'No response generated.'}
                                 </div>
+                                
+                                ${extraData?.current_state ? `
+                                    <div class="mt-4 border-t border-gray-700 pt-3">
+                                        <button onclick="toggleSources('state-${sourceId}')" 
+                                                class="flex items-center text-sm text-gray-400 hover:text-gray-200">
+                                            <i class="fas fa-server mr-2"></i>
+                                            Current System State (JSON)
+                                            <i class="fas fa-chevron-down ml-2 transition-transform" id="state-${sourceId}-icon"></i>
+                                        </button>
+                                        <div id="state-${sourceId}" class="source-accordion mt-2">
+                                            <pre class="bg-gray-900 rounded p-3 text-xs overflow-x-auto"><code class="language-json">${JSON.stringify(extraData.current_state, null, 2)}</code></pre>
+                                            ${extraData.used_history === false ? '<p class="text-xs text-yellow-400 mt-2">⚡ History was disabled - only current state used</p>' : ''}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                                
+                                <!-- Feedback Widget -->
+                                <div class="mt-3 pt-3 border-t border-gray-700 feedback-widget" data-msg-id="${Date.now()}">
+                                    <div class="flex items-center space-x-2 text-sm">
+                                        <span class="text-gray-400">Did this help?</span>
+                                        <button onclick="submitFeedback(this, true)" 
+                                                class="feedback-btn px-3 py-1 rounded bg-green-700 hover:bg-green-600 text-white text-xs">
+                                            👍 Yes
+                                        </button>
+                                        <button onclick="submitFeedback(this, false, 0.5)" 
+                                                class="feedback-btn px-3 py-1 rounded bg-yellow-700 hover:bg-yellow-600 text-white text-xs">
+                                            🤔 Partial
+                                        </button>
+                                        <button onclick="submitFeedback(this, false)" 
+                                                class="feedback-btn px-3 py-1 rounded bg-red-700 hover:bg-red-600 text-white text-xs">
+                                            👎 No
+                                        </button>
+                                    </div>
+                                </div>
                                 ${sources && sources.length > 0 ? `
                                     <div class="mt-4 border-t border-gray-700 pt-3">
-                                        <button onclick="toggleSources('${sourceId}')" 
+                                        <button onclick="toggleSources('hist-${sourceId}')" 
                                                 class="flex items-center text-sm text-gray-400 hover:text-gray-200">
                                             <i class="fas fa-database mr-2"></i>
-                                            Sources (${sources.length})
-                                            <i class="fas fa-chevron-down ml-2 transition-transform" id="${sourceId}-icon"></i>
+                                            Historical Sources (${sources.length})
+                                            <i class="fas fa-chevron-down ml-2 transition-transform" id="hist-${sourceId}-icon"></i>
                                         </button>
-                                        <div id="${sourceId}" class="source-accordion mt-2">
+                                        <div id="hist-${sourceId}" class="source-accordion mt-2">
                                             ${sources.map(source => `
                                                 <div class="bg-gray-900 rounded p-2 mb-2 text-xs">
                                                     <div class="flex items-center justify-between mb-1">
@@ -362,6 +557,155 @@
         checkLLMStatus();
         // ...existing code...
         setInterval(checkLLMStatus, 30000);
+        
+        // Feedback functions for RL learning
+        async function submitFeedback(btn, worked, improvement = null) {
+            const widget = btn.closest('.feedback-widget');
+            const query = getLastUserQuery();
+            const suggestion = getLastSuggestion();
+            
+            try {
+                const response = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: query,
+                        suggestion: suggestion,
+                        worked: worked,
+                        improvement: improvement
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success || !result.error) {
+                    widget.innerHTML = `
+                        <div class="text-sm text-green-400">
+                            <i class="fas fa-check-circle mr-1"></i>
+                            Thanks! Your feedback helps me improve. 🎉
+                        </div>
+                    `;
+                    
+                    // If didn't work, show follow-up
+                    if (!worked && improvement === null) {
+                        setTimeout(() => {
+                            widget.innerHTML += `
+                                <div class="mt-2">
+                                    <input type="text" 
+                                           placeholder="What actually fixed it? (optional)"
+                                           class="w-full bg-gray-700 text-white text-sm rounded px-3 py-2"
+                                           onkeydown="if(event.key==='Enter') submitCorrection(this)">
+                                    <span class="text-xs text-gray-500 mt-1 block">Press Enter to submit</span>
+                                </div>
+                            `;
+                        }, 500);
+                    }
+                }
+            } catch (error) {
+                console.error('Feedback error:', error);
+                widget.innerHTML = `<span class="text-red-400 text-sm">Failed to submit feedback</span>`;
+            }
+        }
+        
+        async function submitCorrection(input) {
+            const correction = input.value.trim();
+            if (!correction) return;
+            
+            const widget = input.closest('.feedback-widget');
+            
+            try {
+                await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: getLastUserQuery(),
+                        suggestion: getLastSuggestion(),
+                        worked: false,
+                        better_solution: correction
+                    })
+                });
+                
+                widget.innerHTML = `
+                    <div class="text-sm text-green-400">
+                        <i class="fas fa-lightbulb mr-1"></i>
+                        Thanks! I'll remember that solution.
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Correction error:', error);
+            }
+        }
+        
+        function getLastUserQuery() {
+            const messages = document.querySelectorAll('.message-user');
+            if (messages.length > 0) {
+                return messages[messages.length - 1].textContent.trim();
+            }
+            return '';
+        }
+        
+        function getLastSuggestion() {
+            const messages = document.querySelectorAll('.message-ai');
+            if (messages.length > 0) {
+                const prose = messages[messages.length - 1].querySelector('.prose');
+                if (prose) return prose.textContent.trim();
+            }
+            return '';
+        }
+        
+        async function viewCurrentState() {
+            try {
+                const response = await fetch('/api/current-state');
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Create a modal to show the state
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4';
+                    modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+                    
+                    modal.innerHTML = `
+                        <div class="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[80vh] overflow-y-auto p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-bold text-white">
+                                    <i class="fas fa-server mr-2"></i>Current System State
+                                </h2>
+                                <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-white">
+                                    <i class="fas fa-times text-xl"></i>
+                                </button>
+                            </div>
+                            <div class="mb-3 text-sm text-gray-400">
+                                <i class="fas fa-file mr-1"></i>
+                                Saved to: <code class="text-green-400">${data.file_location}</code>
+                            </div>
+                            <pre class="bg-gray-900 rounded p-4 text-xs overflow-x-auto"><code class="language-json">${JSON.stringify(data.state, null, 2)}</code></pre>
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(modal);
+                    
+                    // Highlight the JSON
+                    modal.querySelectorAll('pre code').forEach(block => {
+                        hljs.highlightElement(block);
+                    });
+                } else {
+                    alert('Failed to get current state: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Failed to fetch current state: ' + error.message);
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Initialize
+        checkLLMStatus();
+        setInterval(checkLLMStatus, 30000);
+        document.getElementById('query-input').focus();
     </script>
 </body>
 </html>

@@ -123,8 +123,17 @@ Be brief and actionable. Skip unnecessary details."""
             # Key services
             services = current_state.get('services', {})
             if services:
-                running = [s for s, state in services.items() if state.lower() in ('running', 'active')]
-                stopped = [s for s, state in services.items() if state.lower() in ('stopped', 'inactive', 'failed')]
+                # Handle both dict and list formats
+                if isinstance(services, dict):
+                    running = [s for s, state in services.items() if isinstance(state, dict) and str(state.get('status', '')).lower() in ('running', 'active')]
+                    stopped = [s for s, state in services.items() if isinstance(state, dict) and str(state.get('status', '')).lower() in ('stopped', 'inactive', 'failed')]
+                elif isinstance(services, list):
+                    # If list of service objects with 'name' and 'status'
+                    running = [s.get('name', str(s)) for s in services if isinstance(s, dict) and str(s.get('status', '')).lower() in ('running', 'active')]
+                    stopped = [s.get('name', str(s)) for s in services if isinstance(s, dict) and str(s.get('status', '')).lower() in ('stopped', 'inactive', 'failed')]
+                else:
+                    running = []
+                    stopped = []
                 
                 if running:
                     sections.append(f"Running services: {', '.join(running[:10])}")

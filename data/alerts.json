@@ -1,0 +1,99 @@
+{
+  "alerts": {
+    "ALT-00001": {
+      "id": "ALT-00001",
+      "title": "High CPU Usage",
+      "message": "High CPU Usage: high_cpu detected",
+      "severity": "warning",
+      "source": "system",
+      "status": "acknowledged",
+      "created_at": "2026-01-30T21:54:50.555236",
+      "acknowledged_at": "2026-01-30T21:54:50.565232",
+      "acknowledged_by": "test_user",
+      "resolved_at": null,
+      "auto_remediation_id": null,
+      "tags": [],
+      "metadata": {
+        "rule_id": "high_cpu",
+        "event": {
+          "event_type": "high_cpu",
+          "metric": "cpu",
+          "value": "95",
+          "timestamp": "2026-01-30T21:54:50.554234"
+        }
+      }
+    },
+    "ALT-00002": {
+      "id": "ALT-00002",
+      "title": "High Memory Usage",
+      "message": "High Memory Usage: high_cpu detected",
+      "severity": "warning",
+      "source": "system",
+      "status": "active",
+      "created_at": "2026-01-30T21:54:50.557199",
+      "acknowledged_at": null,
+      "acknowledged_by": null,
+      "resolved_at": null,
+      "auto_remediation_id": null,
+      "tags": [],
+      "metadata": {
+        "rule_id": "high_memory",
+        "event": {
+          "event_type": "high_cpu",
+          "metric": "cpu",
+          "value": "95",
+          "timestamp": "2026-01-30T21:54:50.554234"
+        }
+      }
+    },
+    "ALT-00003": {
+      "id": "ALT-00003",
+      "title": "Disk Space Low",
+      "message": "Disk Space Low: high_cpu detected",
+      "severity": "critical",
+      "source": "system",
+      "status": "active",
+      "created_at": "2026-01-30T21:54:50.559192",
+      "acknowledged_at": null,
+      "acknowledged_by": null,
+      "resolved_at": null,
+      "auto_remediation_id": null,
+      "tags": [],
+      "metadata": {
+        "rule_id": "disk_full",
+        "event": {
+          "event_type": "high_cpu",
+          "metric": "cpu",
+          "value": "95",
+          "timestamp": "2026-01-30T21:54:50.554234"
+        }
+      }
+    },
+    "ALT-00004": {
+      "id": "ALT-00004",
+      "title": "Error Rate Spike",
+      "message": "Error Rate Spike: high_cpu detected",
+      "severity": "error",
+      "source": "system",
+      "status": "active",
+      "created_at": "2026-01-30T21:54:50.561191",
+      "acknowledged_at": null,
+      "acknowledged_by": null,
+      "resolved_at": null,
+      "auto_remediation_id": null,
+      "tags": [],
+      "metadata": {
+        "rule_id": "error_spike",
+        "event": {
+          "event_type": "high_cpu",
+          "metric": "cpu",
+          "value": "95",
+          "timestamp": "2026-01-30T21:54:50.554234"
+        }
+      }
+    }
+  },
+  "alert_counter": 4,
+  "custom_rules": [],
+  "saved_at": "2026-01-30T21:54:50.566234"
+}

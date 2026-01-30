@@ -1,233 +1,344 @@
-# SystemStateVCS 🖥️🔐
+# SystemStateRAG 🖥️🤖
 
-**Git-like Version Control for Infrastructure State + AI-powered Troubleshooting**
+**Real-time System State Analysis for AI Coding Tools**
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
+![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)
 ![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-green.svg)
-![MCP](https://img.shields.io/badge/MCP-Compatible-purple.svg)
+![MCP](https://img.shields.io/badge/MCP-Server-purple.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-SystemStateVCS tracks infrastructure state changes as **content-addressed snapshots** (like Git commits), enabling version control for your system configuration, services, and network state. Combined with local RAG and MCP integration, AI coding tools can understand and query your infrastructure history.
+SystemStateRAG captures comprehensive system state (services, network, processes, security, logs) and provides intelligent analysis through MCP (Model Context Protocol) integration. AI coding tools like Claude Desktop, Cursor, and Windsurf can now access your actual system state to provide context-aware debugging, error analysis, and solutions.
 
-## ✨ Features
+## ✨ Key Features
 
-- **Cross-Platform**: Works on Windows and Linux
-- **100% Local**: No cloud APIs, everything runs on your machine
-- **Real-time Monitoring**: Watches config files, services, and system events
-- **Semantic Search**: Find relevant changes using natural language
-- **AI Troubleshooting**: Get root cause analysis and fix suggestions
-- **Timeline View**: Visual history of all system changes
-- **Chat Interface**: Interactive troubleshooting assistant
+### 🔍 **Intelligent Error Analysis**
+- Port conflict detection with process identification
+- Permission error diagnosis with security context
+- Missing dependency detection with environment analysis
+- Connection failure analysis with service status
+- Memory/performance issue detection with resource monitoring
+
+### 🤖 **AI-Powered with Local LLM**
+- Local phi3:mini model via Ollama for privacy
+- Context-aware error diagnosis using system state
+- Root cause analysis with system-specific solutions
+- Prevention tips and code suggestions
+- Two-stage AI: Local analysis + Cloud reasoning
+
+### 🔌 **MCP Integration**
+- 9 tools for AI coding assistants
+- Real-time system state capture
+- Works with Claude Desktop, Cursor, Windsurf
+- Automatic tool invocation - just ask questions
+- Privacy-first: All analysis happens locally
+
+### 📊 **Comprehensive System Monitoring**
+- CPU, Memory, Disk usage tracking
+- Network connections and port monitoring
+- Service status (Windows/Linux)
+- Process management
+- Security status (Firewall, Antivirus, UAC)
+- Environment variables capture
+
+### 🌐 **Cross-Platform**
+- Windows (PowerShell, Event Log, Services)
+- Linux (systemd, journalctl, ufw/firewalld)
+- Automatic platform detection
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   File Monitor  │     │ Service Monitor │     │  Event Monitor  │
-│   (watchdog)    │     │   (Windows/     │     │   (Event Log/   │
-│                 │     │    systemd)     │     │    Journal)     │
-└────────┬────────┘     └────────┬────────┘     └────────┬────────┘
-         │                       │                       │
-         └───────────────────────┼───────────────────────┘
-                                 │
-                    ┌────────────▼────────────┐
-                    │     Change Events       │
-                    │    (Normalized Schema)  │
-                    └────────────┬────────────┘
-                                 │
-              ┌──────────────────┼──────────────────┐
-              │                  │                  │
-    ┌─────────▼─────────┐ ┌─────▼─────┐ ┌─────────▼─────────┐
-    │   SQLite Database │ │  Embedder │ │    ChromaDB       │
-    │   (Structured)    │ │(MiniLM-L6)│ │   (Vector Store)  │
-    └───────────────────┘ └───────────┘ └───────────────────┘
-                                 │
-                    ┌────────────▼────────────┐
-                    │   RAG Retrieval Engine  │
-                    │   (Semantic Search +    │
-                    │    Temporal Context)    │
-                    └────────────┬────────────┘
-                                 │
-                    ┌────────────▼────────────┐
-                    │   Local LLM (phi3:mini) │
-                    │   via Ollama            │
-                    └────────────┬────────────┘
-                                 │
-                    ┌────────────▼────────────┐
-                    │   Flask Web UI          │
-                    │   (Timeline + Chat)     │
-                    └─────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                   AI Coding Tool (Claude/Cursor)            │
+│                      Your Development Environment            │
+└────────────────────────┬────────────────────────────────────┘
+                         │ MCP Protocol
+                         ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    MCP Server (Your PC)                      │
+│  ┌────────────────┐  ┌────────────────┐  ┌───────────────┐ │
+│  │ System State   │  │ Error Analysis │  │  Local LLM    │ │
+│  │ Capture        │  │ & Diagnostics  │  │  (phi3:mini)  │ │
+│  └────────────────┘  └────────────────┘  └───────────────┘ │
+└─────────────────────────────────────────────────────────────┘
+                         │
+        ┌────────────────┼────────────────┐
+        ▼                ▼                ▼
+  ┌──────────┐    ┌──────────┐    ┌──────────┐
+  │ SQLite   │    │ ChromaDB │    │  Ollama  │
+  │ Database │    │  Vector  │    │  Server  │
+  └──────────┘    └──────────┘    └──────────┘
 ```
+
+**Flow:**
+1. You code in Claude/Cursor → Error occurs
+2. You ask: "Why is this failing?"
+3. AI tool calls MCP server on your PC
+4. MCP captures system state + queries local LLM
+5. Returns diagnosis with actual system context
+6. AI presents solution with real PIDs/ports/paths
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-1. **Python 3.11+**
-2. **Ollama** - Download from [ollama.ai](https://ollama.ai)
+- **Python 3.8+**
+- **Ollama** - Download from [ollama.ai](https://ollama.ai)
 
 ### Installation
 
 ```bash
-# Clone or navigate to the project
-cd SystemStateRAG
+# Navigate to the project
+cd Syswhisper
 
-# Create virtual environment (recommended)
-python -m venv venv
+# Run the setup script (handles everything)
+python setup.py
+```
 
-# Activate virtual environment
+The setup script will:
+- Check Python version
+- Create virtual environment
+- Install all dependencies
+- Create necessary directories
+- Configure .env file
+- Check for Ollama
+
+### Manual Setup
+
+```bash
+# Create virtual environment
+python -m venv env
+
+# Activate
 # Windows:
-venv\Scripts\activate
-# Linux/Mac:
-source venv/bin/activate
+.\env\Scripts\activate
+# Linux:
+source env/bin/activate
 
 # Install dependencies
 pip install -r requirements.txt
+```
 
-# Start Ollama (in a separate terminal)
+### Start Services
+
+```bash
+# Terminal 1: Start Ollama
 ollama serve
+ollama pull phi3:mini
 
-# Run the model installer
-python install_models.py
+# Terminal 2: Start MCP Server
+python mcp_server.py
 
-# Start the application
+# Or run the main application
 python main.py
 ```
 
-### Open in Browser
+### Configure AI Tool
 
-Navigate to: **http://localhost:5000**
+**For Claude Desktop:**
+Edit `%APPDATA%\Claude\claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "system-state": {
+      "command": "C:\\Path\\To\\Syswhisper\\env\\Scripts\\python.exe",
+      "args": ["C:\\Path\\To\\Syswhisper\\mcp_server.py"]
+    }
+  }
+}
+```
 
-## 📖 Usage
+Restart Claude Desktop, then ask: "Can you check my system state?"
 
-### Timeline View (Dashboard)
+## 📖 Usage Examples
 
-The main dashboard shows a chronological timeline of all system changes:
+### Using with AI Coding Tools
 
-- Filter by **category** (file, service, package, etc.)
-- Filter by **severity** (info, warning, error, critical)
-- Filter by **component** (nginx, mysql, etc.)
-- See real-time statistics
+After configuring MCP, use it naturally:
 
-### AI Chat Interface
+```
+You: "Why is port 5000 already in use?"
+AI: [Calls MCP] "Port 5000 is used by python.exe (PID 8432).
+     Kill it: taskkill /PID 8432 /F"
 
-Click "AI Chat" to access the troubleshooting assistant:
+You: "Why is my app slow?"
+AI: [Checks system] "CPU at 95%, ChromaDB is indexing.
+     Chrome using 2GB RAM. Close tabs or wait."
 
-1. **Ask a question** like "Why did nginx fail to start?"
-2. The system will:
-   - Search for relevant changes using semantic search
-   - Include temporal context (what happened before/after)
-   - Send context to the local LLM
-   - Return analysis with root cause and fix suggestions
+You: "Is my database running?"
+AI: [Checks services] "Yes, MSSQLSERVER is running (PID 4532)."
+```
 
+### Command Line Tools
+
+```bash
+# View system baseline
+python cli.py show-baseline
+
+# View statistics
+python cli.py stats
+
+# Export baseline
+python cli.py export-baseline -o baseline.json
+```
+
+### Web Interface
+
+```bash
+# Start web UI
+python main.py
+
+# Access at http://localhost:5000
+# - Timeline view of system changes
+# - AI chat interface
+# - Statistics dashboard
+```
 
 ## 🛠️ Configuration
 
-Copy `.env.example` to `.env` and customize:
+Edit `.env` to customize:
 
-```bash
-# Local LLM Model (via Ollama)
+```ini
+# Local LLM Integration
+ENABLE_LOCAL_LLM=true
 LLM_MODEL=phi3:mini
+LLM_TEMPERATURE=0.1
 
-# Local Embedding Model
+# Embedding Model
 EMBEDDING_MODEL=all-MiniLM-L6-v2
 
 # Database Paths
 DATABASE_PATH=./data/system_changes.db
 VECTOR_DB_PATH=./data/chromadb
 
-# Flask Configuration
+# Web Server
 FLASK_HOST=0.0.0.0
 FLASK_PORT=5000
+
+# Monitoring
+EMBEDDING_INTERVAL=300
+DEBOUNCE_SECONDS=2
 ```
 
-### Supported Models
+## 🔌 MCP Tools Available
 
-**LLM Models (via Ollama):**
-- `phi3:mini` - Fastest, recommended (~2.3GB)
-- `mistral:7b` - Good balance (~4.1GB)
-- `llama3.1:8b` - High quality (~4.7GB)
+When connected to AI coding tools, 9 tools are available:
 
-**Embedding Models:**
-- `all-MiniLM-L6-v2` - Fast, 384 dims (~80MB)
-- `all-mpnet-base-v2` - Higher quality, 768 dims (~420MB)
+1. **get_system_state** - Full system snapshot
+2. **get_recent_errors** - Recent system errors  
+3. **analyze_runtime_error** - Smart error analysis
+4. **check_service_status** - Service status check
+5. **check_port_availability** - Port usage check
+6. **check_compatibility** - System requirements
+7. **diagnose_issue** - Comprehensive diagnosis
+8. **get_system_changes** - Recent changes
+9. **get_security_status** - Security audit
 
 ## 📁 Project Structure
 
 ```
-SystemStateRAG/
+Syswhisper/
 ├── src/
-│   ├── monitors/          # System monitoring
-│   │   ├── base_monitor.py
-│   │   ├── file_monitor.py
+│   ├── core/
+│   │   └── state_capture.py    # System state capture
+│   ├── monitors/               # System monitoring
 │   │   ├── windows_monitor.py
 │   │   └── linux_monitor.py
-│   ├── storage/           # Data storage
-│   │   ├── database.py    # SQLite
-│   │   └── vector_store.py # ChromaDB
-│   ├── ai/                # AI components
-│   │   ├── embeddings.py  # sentence-transformers
-│   │   ├── retrieval.py   # RAG retrieval
-│   │   └── reasoning.py   # Ollama LLM
-│   ├── web/               # Flask web app
+│   ├── storage/                # Data storage
+│   │   ├── database.py         # SQLite
+│   │   └── vector_store.py     # ChromaDB
+│   ├── ai/                     # AI components
+│   │   ├── embeddings.py
+│   │   ├── retrieval.py
+│   │   └── reasoning.py
+│   ├── web/                    # Flask web UI
 │   │   ├── app.py
-│   │   ├── routes.py
 │   │   └── templates/
-│   └── utils/             # Utilities
-│       ├── config.py
-│       ├── platform_detector.py
-│       └── model_manager.py
-├── data/
-│   └── demo_logs.json     # Demo data
-├── models/                # Cached models
-├── main.py               # Entry point
-├── install_models.py     # Model setup
-├── requirements.txt
-└── README.md
+│   └── utils/
+├── mcp_server.py               # MCP server
+├── main.py                     # Main application
+├── cli.py                      # CLI tools
+├── setup.py                    # Setup script
+└── workflow_demo.html          # Visual workflow demo
 ```
 
-## 🔧 API Endpoints
+## 📚 Documentation
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Timeline dashboard |
-| `/chat` | GET | AI chat interface |
-| `/api/changes` | GET | Get changes (with filters) |
-| `/api/query` | POST | RAG query endpoint |
-| `/api/stats` | GET | System statistics |
-| `/api/system-state` | GET | Current system state |
-| `/api/health` | GET | Health check |
+- **[QUICKSTART_AI_INTEGRATION.md](QUICKSTART_AI_INTEGRATION.md)** - 5-minute setup guide
+- **[AI_INTEGRATION_FLOW.md](AI_INTEGRATION_FLOW.md)** - Detailed workflow explanation
+- **[MCP_INTEGRATION.md](MCP_INTEGRATION.md)** - Complete MCP documentation
+- **[PORTABLE_SETUP.md](PORTABLE_SETUP.md)** - Transfer to another system
+- **[workflow_demo.html](workflow_demo.html)** - Interactive visual demo
 
+## 🎯 Use Cases
 
-### Query Example
-
-```bash
-curl -X POST http://localhost:5000/api/query \
-  -H "Content-Type: application/json" \
-  -d '{"query": "Why did nginx fail to start?"}'
+### 1. Runtime Error Debugging
+```
+Error: "Address already in use"
+→ AI checks port, finds PID, suggests kill command
 ```
 
-## 🎯 Hackathon Optimizations
+### 2. Performance Troubleshooting
+```
+"My app is slow"
+→ AI checks CPU/memory, identifies ChromaDB indexing
+```
 
+### 3. Security Auditing
+```
+"Check my security status"
+→ AI reviews firewall, antivirus, open ports, policies
+```
 
+### 4. Dependency Issues
+```
+"ModuleNotFoundError: pandas"
+→ AI checks venv, suggests pip install
+```
 
-## 🔒 Privacy
+### 5. Service Management
+```
+"Is my database running?"
+→ AI checks services, reports status and PID
+```
 
-Everything runs locally:
-- ✅ No API calls to external services
-- ✅ All models run on your machine
+## 🔒 Privacy & Security
+
+**Privacy-First Design:**
+- ✅ All analysis happens on YOUR machine
+- ✅ Local LLM (phi3:mini via Ollama)
+- ✅ No cloud API calls for system data
 - ✅ Data stays in local SQLite + ChromaDB
 - ✅ No telemetry or tracking
+
+**What Goes to Cloud:**
+- Only your questions to AI coding tool (Claude/Cursor)
+- Only the final answers back to you
+- System state NEVER leaves your machine
+
+## 🚀 Portable Installation
+
+To use on another system:
+
+```bash
+# Copy entire folder to new system
+# Run setup
+python setup.py
+
+# Follow prompts - it handles everything!
+```
+
+See [PORTABLE_SETUP.md](PORTABLE_SETUP.md) for details.
 
 ## 🤝 Contributing
 
 Contributions welcome! Areas for improvement:
 
-- [ ] More platform-specific monitors
-- [ ] Additional LLM model support
-- [ ] Custom alerting rules
-- [ ] Export/import functionality
-- [ ] Kubernetes support
+- Additional platform monitors (macOS, BSD)
+- More LLM model support
+- Custom alerting rules  
+- Kubernetes/Docker monitoring
+- Network device monitoring
 
 ## 📄 License
 
@@ -236,12 +347,14 @@ MIT License - Feel free to use in your projects!
 ## 🙏 Acknowledgments
 
 - [Ollama](https://ollama.ai) - Local LLM serving
+- [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) - AI tool integration
 - [sentence-transformers](https://www.sbert.net/) - Text embeddings
 - [ChromaDB](https://www.trychroma.com/) - Vector database
 - [Flask](https://flask.palletsprojects.com/) - Web framework
-- [watchdog](https://python-watchdog.readthedocs.io/) - File monitoring
-- [Tailwind CSS](https://tailwindcss.com/) - Styling
+- [psutil](https://github.com/giampaolo/psutil) - System monitoring
 
 ---
 
-Built with ❤️ for the AIGnite Hackathon 2026
+**Made with ❤️ for smarter AI-assisted development**
+
+For support or questions, see the [documentation](QUICKSTART_AI_INTEGRATION.md) or open an issue.

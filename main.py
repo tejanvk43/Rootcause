@@ -24,6 +24,8 @@ from src.storage.vector_store import LocalVectorStore
 from src.ai.embeddings import LocalEmbedder
 from src.ai.reasoning import LocalReasoner
 from src.web.app import create_app
+from src.core.state_capture import StartupStateInitializer
+from src.core.snapshot_engine import SnapshotEngine
 
 
 # Configure logging
@@ -57,6 +59,7 @@ class SystemStateRAG:
         self.reasoner = None
         self.monitor = None
         self.flask_app = None
+        self.snapshot_engine = None
         
         # State
         self._running = False
@@ -123,6 +126,21 @@ class SystemStateRAG:
         self.reasoner = LocalReasoner(
             model_name=self.config.llm_model,
             temperature=0.1
+        )
+        
+        # Initialize snapshot engine
+        logger.info("Initializing snapshot engine...")
+        
+        # Import required components
+        from src.storage.object_store import ObjectStore
+        
+        # Initialize object store
+        object_store_path = self.config.database_path.parent / 'objects'
+        object_store = ObjectStore(object_store_path)
+        
+        self.snapshot_engine = SnapshotEngine(
+            db_path=self.config.database_path,
+            object_store=object_store
         )
         
         # Initialize monitor based on platform
@@ -300,6 +318,10 @@ def main():
         help='Enable debug mode'
     )
     parser.add_argument(
+        '--skip-init', action='store_true',
+        help='Skip initial system state capture (use existing baseline)'
+    )
+    parser.add_argument(
         '--llm-model', default=None,
         help='LLM model to use (default: from .env)'
     )
@@ -319,6 +341,57 @@ def main():
         os.environ['LLM_MODEL'] = args.llm_model
     if args.embedding_model:
         import os
+        os.environ['EMBEDDING_MODEL'] = args.embedding_model
+    
+    # Create and start application
+    app = SystemStateRAG(config)
+    
+    if not app.initialize():
+        logger.error("Initialization failed. Exiting.")
+        sys.exit(1)
+    
+    # ============================================================
+    # CAPTURE INITIAL STATE ON STARTUP (unless --skip-init)
+    # ============================================================
+    
+    if not args.skip_init:
+        logger.info("")
+        logger.info("Capturing initial system state...")
+        logger.info("(Use --skip-init to skip this on subsequent runs)")
+        
+        try:
+            initializer = StartupStateInitializer(
+                db=app.database,
+                vector_store=app.vector_store,
+                snapshot_engine=app.snapshot_engine
+            )
+            
+            summary = initializer.initialize()
+            
+            # Print summary
+            print("\n" + "="*60)
+            print("SYSTEM STATE BASELINE CAPTURED")
+            print("="*60)
+            print(f"Snapshot ID: {summary['snapshot_id'][:16]}...")
+            print(f"Services captured: {summary['components_captured']['services']}")
+            print(f"Network ports: {summary['components_captured']['ports']}")
+            print(f"Config files: {summary['components_captured']['files']}")
+            print(f"Packages: {summary['components_captured']['packages']}")
+            print(f"User accounts: {summary['components_captured'].get('users', 0)}")
+            print(f"Environment variables: {summary['components_captured'].get('env_vars', 0)}")
+            print(f"Time taken: {summary['elapsed_seconds']:.2f}s")
+            print("="*60 + "\n")
+            
+        except Exception as e:
+            logger.error(f"Failed to capture initial state: {e}")
+            if args.debug:
+                import traceback
+                traceback.print_exc()
+            logger.warning("Continuing without initial state capture...")
+    else:
+        logger.info("Skipping initial state capture (--skip-init)")
+    
+    #   import os
         os.environ['EMBEDDING_MODEL'] = args.embedding_model
     
     # Create and start application
