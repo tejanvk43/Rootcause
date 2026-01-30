@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SystemStateRAG - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .severity-info { border-left: 4px solid #3B82F6; }
+        .severity-warning { border-left: 4px solid #F59E0B; }
+        .severity-error { border-left: 4px solid #EF4444; }
+        .severity-critical { border-left: 4px solid #7C3AED; }
+        
+        .category-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+        }
+        
+        .timeline-item {
+            transition: all 0.2s ease;
+        }
+        
+        .timeline-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .loading {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-indigo-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-server text-2xl"></i>
+                <h1 class="text-xl font-bold">SystemStateRAG</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="px-3 py-2 rounded-md bg-indigo-700 hover:bg-indigo-800">
+                    <i class="fas fa-timeline mr-2"></i>Timeline
+                </a>
+                <a href="/chat" class="px-3 py-2 rounded-md hover:bg-indigo-700">
+                    <i class="fas fa-comments mr-2"></i>AI Chat
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Changes</p>
+                        <p class="text-2xl font-bold text-gray-800" id="stat-total">-</p>
+                    </div>
+                    <i class="fas fa-database text-3xl text-indigo-500"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Last 24 Hours</p>
+                        <p class="text-2xl font-bold text-gray-800" id="stat-recent">-</p>
+                    </div>
+                    <i class="fas fa-clock text-3xl text-green-500"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Errors</p>
+                        <p class="text-2xl font-bold text-gray-800" id="stat-errors">-</p>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-3xl text-red-500"></i>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">LLM Status</p>
+                        <p class="text-lg font-bold" id="stat-llm">-</p>
+                    </div>
+                    <i class="fas fa-brain text-3xl text-purple-500"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow p-4 mb-6">
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="flex items-center space-x-2">
+                    <label class="text-gray-600 text-sm">Category:</label>
+                    <select id="filter-category" class="border rounded px-3 py-1.5 text-sm">
+                        <option value="">All</option>
+                        <option value="file">File</option>
+                        <option value="service">Service</option>
+                        <option value="package">Package</option>
+                        <option value="config">Config</option>
+                        <option value="error">Error</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <label class="text-gray-600 text-sm">Severity:</label>
+                    <select id="filter-severity" class="border rounded px-3 py-1.5 text-sm">
+                        <option value="">All</option>
+                        <option value="info">Info</option>
+                        <option value="warning">Warning</option>
+                        <option value="error">Error</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <label class="text-gray-600 text-sm">Component:</label>
+                    <input type="text" id="filter-component" placeholder="e.g., nginx" 
+                           class="border rounded px-3 py-1.5 text-sm w-32">
+                </div>
+                <button onclick="loadChanges()" 
+                        class="bg-indigo-600 text-white px-4 py-1.5 rounded text-sm hover:bg-indigo-700">
+                    <i class="fas fa-search mr-1"></i> Filter
+                </button>
+                <button onclick="resetFilters()" 
+                        class="text-gray-600 px-4 py-1.5 rounded text-sm hover:bg-gray-100">
+                    <i class="fas fa-times mr-1"></i> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="px-4 py-3 border-b flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-800">
+                    <i class="fas fa-history mr-2 text-indigo-500"></i>Change Timeline
+                </h2>
+                <button onclick="loadChanges()" class="text-indigo-600 hover:text-indigo-800">
+                    <i class="fas fa-refresh"></i>
+                </button>
+            </div>
+            <div id="timeline" class="divide-y">
+                <div class="p-8 text-center text-gray-500 loading">
+                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                    <p>Loading changes...</p>
+                </div>
+            </div>
+            <div class="px-4 py-3 border-t flex justify-center">
+                <button onclick="loadMore()" id="load-more-btn"
+                        class="text-indigo-600 hover:text-indigo-800 text-sm">
+                    Load More <i class="fas fa-chevron-down ml-1"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentOffset = 0;
+        const pageSize = 50;
+
+        // Category colors
+        const categoryColors = {
+            'file': 'bg-blue-100 text-blue-800',
+            'service': 'bg-green-100 text-green-800',
+            'package': 'bg-purple-100 text-purple-800',
+            'config': 'bg-yellow-100 text-yellow-800',
+            'error': 'bg-red-100 text-red-800',
+            'registry': 'bg-orange-100 text-orange-800',
+            'network': 'bg-cyan-100 text-cyan-800',
+        };
+
+        // Change type icons
+        const typeIcons = {
+            'created': 'fa-plus text-green-500',
+            'modified': 'fa-edit text-blue-500',
+            'deleted': 'fa-trash text-red-500',
+            'started': 'fa-play text-green-500',
+            'stopped': 'fa-stop text-red-500',
+            'installed': 'fa-download text-purple-500',
+            'uninstalled': 'fa-times text-gray-500',
+            'error': 'fa-exclamation-circle text-red-500',
+            'warning': 'fa-exclamation-triangle text-yellow-500',
+        };
+
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                document.getElementById('stat-total').textContent = 
+                    data.database?.total_changes || 0;
+                document.getElementById('stat-recent').textContent = 
+                    data.database?.changes_last_24h || 0;
+                document.getElementById('stat-errors').textContent = 
+                    (data.database?.by_severity?.error || 0) + 
+                    (data.database?.by_severity?.critical || 0);
+                
+                const llmStatus = document.getElementById('stat-llm');
+                if (data.llm?.available) {
+                    llmStatus.textContent = 'Ready';
+                    llmStatus.className = 'text-lg font-bold text-green-600';
+                } else {
+                    llmStatus.textContent = 'Offline';
+                    llmStatus.className = 'text-lg font-bold text-red-600';
+                }
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        async function loadChanges(append = false) {
+            if (!append) {
+                currentOffset = 0;
+            }
+
+            const category = document.getElementById('filter-category').value;
+            const severity = document.getElementById('filter-severity').value;
+            const component = document.getElementById('filter-component').value;
+
+            const params = new URLSearchParams({
+                limit: pageSize,
+                offset: currentOffset,
+            });
+            
+            if (category) params.append('category', category);
+            if (severity) params.append('severity', severity);
+            if (component) params.append('component', component);
+
+            try {
+                const response = await fetch(`/api/changes?${params}`);
+                const data = await response.json();
+
+                const timeline = document.getElementById('timeline');
+                
+                if (!append) {
+                    timeline.innerHTML = '';
+                }
+
+                if (data.changes.length === 0 && !append) {
+                    timeline.innerHTML = `
+                        <div class="p-8 text-center text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-2"></i>
+                            <p>No changes found</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                data.changes.forEach(change => {
+                    const item = createTimelineItem(change);
+                    timeline.appendChild(item);
+                });
+
+                // Hide load more if no more results
+                const loadMoreBtn = document.getElementById('load-more-btn');
+                if (data.changes.length < pageSize) {
+                    loadMoreBtn.style.display = 'none';
+                } else {
+                    loadMoreBtn.style.display = 'block';
+                }
+
+            } catch (error) {
+                console.error('Failed to load changes:', error);
+                document.getElementById('timeline').innerHTML = `
+                    <div class="p-8 text-center text-red-500">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                        <p>Failed to load changes</p>
+                    </div>
+                `;
+            }
+        }
+
+        function createTimelineItem(change) {
+            const div = document.createElement('div');
+            div.className = `timeline-item p-4 severity-${change.severity || 'info'}`;
+            
+            const categoryClass = categoryColors[change.category] || 'bg-gray-100 text-gray-800';
+            const iconClass = typeIcons[change.change_type] || 'fa-circle text-gray-500';
+            
+            const timestamp = new Date(change.timestamp);
+            const timeStr = timestamp.toLocaleString();
+            
+            // Build details string
+            let detailsStr = '';
+            if (change.details) {
+                const importantKeys = ['message', 'file_path', 'reason', 'error'];
+                for (const key of importantKeys) {
+                    if (change.details[key]) {
+                        detailsStr = change.details[key];
+                        break;
+                    }
+                }
+            }
+            
+            div.innerHTML = `
+                <div class="flex items-start space-x-4">
+                    <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                        <i class="fas ${iconClass}"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center space-x-2 mb-1">
+                            <span class="font-semibold text-gray-800">${change.component}</span>
+                            <span class="category-badge ${categoryClass}">${change.category}</span>
+                            <span class="text-xs text-gray-500">${change.platform}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-1">
+                            ${change.change_type.replace('_', ' ')}
+                            ${detailsStr ? ': ' + truncate(detailsStr, 100) : ''}
+                        </p>
+                        <p class="text-xs text-gray-400">
+                            <i class="fas fa-clock mr-1"></i>${timeStr}
+                        </p>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                            ${change.severity === 'error' || change.severity === 'critical' ? 'bg-red-100 text-red-800' : 
+                              change.severity === 'warning' ? 'bg-yellow-100 text-yellow-800' : 
+                              'bg-gray-100 text-gray-800'}">
+                            ${change.severity}
+                        </span>
+                    </div>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        function truncate(str, len) {
+            if (str.length <= len) return str;
+            return str.substring(0, len) + '...';
+        }
+
+        function loadMore() {
+            currentOffset += pageSize;
+            loadChanges(true);
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-severity').value = '';
+            document.getElementById('filter-component').value = '';
+            loadChanges();
+        }
+
+        // Initial load
+        loadStats();
+        loadChanges();
+
+        // Auto-refresh stats every 30 seconds
+        setInterval(loadStats, 30000);
+    </script>
+</body>
+</html>

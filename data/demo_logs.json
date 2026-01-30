@@ -1,0 +1,615 @@
+{
+  "description": "Demo data for SystemStateRAG - 5 troubleshooting scenarios",
+  "scenarios": [
+    "Port 80 conflict between Apache and Nginx",
+    "Nginx configuration syntax error",
+    "SSL certificate expiration warning",
+    "Permission denied on log file",
+    "MySQL dependency failure causing app crash"
+  ],
+  "changes": [
+    {
+      "timestamp": "2026-01-29T08:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "apache",
+      "change_type": "started",
+      "details": {
+        "message": "Apache HTTP Server started successfully",
+        "port": 80,
+        "pid": 1234
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T08:05:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "error",
+      "details": {
+        "message": "nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)",
+        "error": "EADDRINUSE",
+        "port": 80
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T08:05:01",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "stopped",
+      "details": {
+        "message": "nginx service failed to start",
+        "reason": "port conflict"
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T10:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "nginx",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/nginx/nginx.conf",
+        "message": "Configuration file modified by user admin"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T10:30:15",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "error",
+      "details": {
+        "message": "nginx: [emerg] unexpected \"}\" in /etc/nginx/nginx.conf:45",
+        "error": "configuration syntax error",
+        "file_path": "/etc/nginx/nginx.conf",
+        "line": 45
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T10:30:16",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "stopped",
+      "details": {
+        "message": "nginx service failed configuration test",
+        "reason": "syntax error in config"
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T12:00:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "ssl",
+      "change_type": "warning",
+      "details": {
+        "file_path": "/etc/ssl/certs/server.crt",
+        "message": "SSL certificate expires in 7 days",
+        "expiry_date": "2026-02-05",
+        "domain": "example.com"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-29T12:00:05",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "warning",
+      "details": {
+        "message": "SSL certificate for example.com expires soon",
+        "days_remaining": 7
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-29T14:15:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "app",
+      "change_type": "error",
+      "details": {
+        "file_path": "/var/log/app/access.log",
+        "message": "Permission denied: cannot write to /var/log/app/access.log",
+        "error": "EACCES",
+        "user": "www-data"
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T14:15:01",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "error",
+      "details": {
+        "message": "Application crashed: IOError writing to log file",
+        "error": "Permission denied",
+        "file_path": "/var/log/app/access.log"
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T14:15:05",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "stopped",
+      "details": {
+        "message": "Web application terminated unexpectedly",
+        "exit_code": 1
+      },
+      "severity": "critical"
+    },
+    {
+      "timestamp": "2026-01-29T16:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "mysql",
+      "change_type": "stopped",
+      "details": {
+        "message": "MySQL service stopped by administrator",
+        "reason": "manual stop",
+        "user": "root"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-29T16:30:10",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "error",
+      "details": {
+        "message": "Database connection failed: Connection refused to localhost:3306",
+        "error": "ECONNREFUSED",
+        "host": "localhost",
+        "port": 3306
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-29T16:30:15",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "error",
+      "details": {
+        "message": "Connection pool exhausted, all database connections failed",
+        "active_connections": 0,
+        "max_connections": 10
+      },
+      "severity": "critical"
+    },
+    {
+      "timestamp": "2026-01-29T16:30:20",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "error",
+      "details": {
+        "message": "Health check failed: database unavailable",
+        "endpoint": "/health",
+        "status_code": 503
+      },
+      "severity": "critical"
+    },
+    {
+      "timestamp": "2026-01-29T09:00:00",
+      "platform": "Linux",
+      "category": "package",
+      "component": "apt",
+      "change_type": "installed",
+      "details": {
+        "packages": "nginx 1.24.0-1",
+        "action": "install"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T09:15:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "nginx",
+      "change_type": "created",
+      "details": {
+        "file_path": "/etc/nginx/sites-enabled/default",
+        "message": "Default site configuration created"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T11:00:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "hosts",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/hosts",
+        "message": "Added local development hostname"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T13:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "redis",
+      "change_type": "started",
+      "details": {
+        "message": "Redis server started on port 6379",
+        "port": 6379
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T13:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "redis",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/redis/redis.conf",
+        "message": "Updated max memory setting"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T15:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "cron",
+      "change_type": "started",
+      "details": {
+        "message": "Cron daemon started"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T15:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "cron",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/crontab",
+        "message": "Added backup job"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T17:00:00",
+      "platform": "Linux",
+      "category": "package",
+      "component": "apt",
+      "change_type": "updated",
+      "details": {
+        "packages": "openssl 3.0.2-1",
+        "action": "upgrade",
+        "from_version": "3.0.1-1"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T17:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "sshd",
+      "change_type": "modified",
+      "details": {
+        "message": "SSH daemon reloaded configuration"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T18:00:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "ssh",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/ssh/sshd_config",
+        "message": "Disabled password authentication"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-29T07:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "mysql",
+      "change_type": "started",
+      "details": {
+        "message": "MySQL 8.0 started successfully",
+        "port": 3306
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T07:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "mysql",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/mysql/mysql.conf.d/mysqld.cnf",
+        "message": "Increased buffer pool size"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T08:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "docker",
+      "change_type": "started",
+      "details": {
+        "message": "Docker daemon started"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T11:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "started",
+      "details": {
+        "message": "Web application started on port 8080",
+        "port": 8080
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T19:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "modified",
+      "details": {
+        "message": "Nginx configuration reloaded"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T19:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "nginx",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/nginx/sites-available/api.conf",
+        "message": "Updated upstream servers"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T20:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "postgresql",
+      "change_type": "started",
+      "details": {
+        "message": "PostgreSQL 15 started on port 5432",
+        "port": 5432
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T20:30:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "postgresql",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/etc/postgresql/15/main/pg_hba.conf",
+        "message": "Added replication user access"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T21:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "memcached",
+      "change_type": "started",
+      "details": {
+        "message": "Memcached started on port 11211",
+        "port": 11211
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T06:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "systemd",
+      "change_type": "started",
+      "details": {
+        "message": "System boot completed"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T06:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "networking",
+      "change_type": "started",
+      "details": {
+        "message": "Network interfaces configured"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T22:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "logrotate",
+      "change_type": "started",
+      "details": {
+        "message": "Log rotation completed"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T23:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "backup",
+      "change_type": "started",
+      "details": {
+        "message": "Nightly backup started"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-29T23:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "backup",
+      "change_type": "stopped",
+      "details": {
+        "message": "Nightly backup completed successfully"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-28T12:00:00",
+      "platform": "Linux",
+      "category": "package",
+      "component": "apt",
+      "change_type": "installed",
+      "details": {
+        "packages": "certbot 2.0.0",
+        "action": "install"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-28T14:00:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "ssl",
+      "change_type": "created",
+      "details": {
+        "file_path": "/etc/letsencrypt/live/example.com/fullchain.pem",
+        "message": "SSL certificate generated by certbot"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-28T16:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "started",
+      "details": {
+        "message": "Nginx started with SSL configuration"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-27T10:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "mysql",
+      "change_type": "error",
+      "details": {
+        "message": "MySQL crashed: InnoDB corruption detected",
+        "error": "innodb error"
+      },
+      "severity": "critical"
+    },
+    {
+      "timestamp": "2026-01-27T10:30:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "mysql",
+      "change_type": "started",
+      "details": {
+        "message": "MySQL recovery completed, service restarted"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-26T08:00:00",
+      "platform": "Linux",
+      "category": "file",
+      "component": "app",
+      "change_type": "modified",
+      "details": {
+        "file_path": "/opt/app/.env",
+        "message": "Updated database credentials"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-26T09:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "modified",
+      "details": {
+        "message": "Application restarted to apply new configuration"
+      },
+      "severity": "info"
+    },
+    {
+      "timestamp": "2026-01-25T14:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "redis",
+      "change_type": "warning",
+      "details": {
+        "message": "Redis memory usage above 80%",
+        "memory_used": "820MB",
+        "memory_max": "1024MB"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-25T15:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "redis",
+      "change_type": "modified",
+      "details": {
+        "message": "Redis evicted 1500 keys due to memory pressure"
+      },
+      "severity": "warning"
+    },
+    {
+      "timestamp": "2026-01-24T11:00:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "nginx",
+      "change_type": "error",
+      "details": {
+        "message": "Upstream server timeout: backend not responding",
+        "upstream": "backend_servers",
+        "timeout": "60s"
+      },
+      "severity": "error"
+    },
+    {
+      "timestamp": "2026-01-24T11:05:00",
+      "platform": "Linux",
+      "category": "service",
+      "component": "webapp",
+      "change_type": "started",
+      "details": {
+        "message": "Backend application restarted"
+      },
+      "severity": "info"
+    }
+  ]
+}

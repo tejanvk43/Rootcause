@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SystemStateRAG - AI Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/11.1.1/marked.min.js"></script>
+    <style>
+        .chat-container {
+            height: calc(100vh - 180px);
+        }
+        
+        .message-user {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        }
+        
+        .message-ai {
+            background: #1f2937;
+        }
+        
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #6366f1;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: bounce 1.4s ease-in-out infinite both;
+        }
+        
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .source-accordion {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        
+        .source-accordion.open {
+            max-height: 500px;
+        }
+        
+        .prose code {
+            background: #374151;
+            padding: 0.2em 0.4em;
+            border-radius: 0.25rem;
+            font-size: 0.875em;
+        }
+        
+        .prose pre code {
+            background: none;
+            padding: 0;
+        }
+        
+        .prose pre {
+            background: #1f2937;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            overflow-x: auto;
+        }
+        
+        .scenario-card {
+            transition: all 0.2s ease;
+        }
+        
+        .scenario-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-gray-800 shadow-lg fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-server text-2xl text-indigo-400"></i>
+                <h1 class="text-xl font-bold">SystemStateRAG</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/" class="px-3 py-2 rounded-md hover:bg-gray-700">
+                    <i class="fas fa-timeline mr-2"></i>Timeline
+                </a>
+                <a href="/chat" class="px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700">
+                    <i class="fas fa-comments mr-2"></i>AI Chat
+                </a>
+                <span id="llm-status" class="text-sm px-2 py-1 rounded bg-gray-700">
+                    <i class="fas fa-circle text-yellow-500 mr-1"></i>Checking...
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-5xl mx-auto px-4 pt-20 pb-4">
+        <!-- Demo Scenarios -->
+        <div id="scenarios-panel" class="mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-semibold text-gray-400">
+                    <i class="fas fa-lightbulb mr-2 text-yellow-500"></i>Try a Demo Scenario
+                </h3>
+                <button onclick="toggleScenarios()" class="text-gray-500 hover:text-gray-300 text-sm">
+                    <span id="scenario-toggle-text">Hide</span>
+                    <i id="scenario-toggle-icon" class="fas fa-chevron-up ml-1"></i>
+                </button>
+            </div>
+            <div id="scenarios" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <!-- Scenarios will be loaded here -->
+            </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="chat-container" class="chat-container bg-gray-800 rounded-lg overflow-y-auto mb-4 p-4">
+            <div id="messages" class="space-y-4">
+                <!-- Welcome message -->
+                <div class="flex justify-start">
+                    <div class="message-ai rounded-lg p-4 max-w-3xl">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-robot text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-400 mb-1">SystemStateRAG Assistant</p>
+                                <div class="prose prose-invert text-gray-200">
+                                    <p>Hello! I'm your AI troubleshooting assistant. I can help you understand system changes and diagnose issues.</p>
+                                    <p class="mt-2">Try asking me questions like:</p>
+                                    <ul class="mt-1 text-sm text-gray-300">
+                                        <li>"Why did nginx fail to start?"</li>
+                                        <li>"What changed in the last hour?"</li>
+                                        <li>"Why can't my app connect to the database?"</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="bg-gray-800 rounded-lg p-4">
+            <div class="flex items-end space-x-3">
+                <div class="flex-1">
+                    <textarea id="query-input" 
+                              placeholder="Ask about system changes or troubleshooting..."
+                              class="w-full bg-gray-700 text-white rounded-lg px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              rows="2"
+                              onkeydown="handleKeyDown(event)"></textarea>
+                </div>
+                <button onclick="sendQuery()" id="send-btn"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-between mt-2 text-xs text-gray-500">
+                <span>Press Enter to send, Shift+Enter for new line</span>
+                <span id="model-info">Model: Loading...</span>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Configure marked for markdown rendering
+        marked.setOptions({
+            highlight: function(code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    return hljs.highlight(code, { language: lang }).value;
+                }
+                return hljs.highlightAuto(code).value;
+            },
+            breaks: true,
+        });
+
+        let scenariosVisible = true;
+
+        async function checkLLMStatus() {
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+                
+                const statusEl = document.getElementById('llm-status');
+                const modelInfo = document.getElementById('model-info');
+                
+                if (data.llm?.available) {
+                    statusEl.innerHTML = '<i class="fas fa-circle text-green-500 mr-1"></i>Ready';
+                    modelInfo.textContent = `Model: ${data.llm.model}`;
+                } else {
+                    statusEl.innerHTML = '<i class="fas fa-circle text-red-500 mr-1"></i>Offline';
+                    modelInfo.textContent = 'Model: Unavailable';
+                }
+            } catch (error) {
+                console.error('Failed to check status:', error);
+            }
+        }
+
+        async function loadScenarios() {
+            try {
+                const response = await fetch('/api/demo/scenarios');
+                const data = await response.json();
+                
+                const container = document.getElementById('scenarios');
+                container.innerHTML = data.scenarios.map(scenario => `
+                    <div class="scenario-card bg-gray-700 rounded-lg p-3 cursor-pointer"
+                         onclick="useScenario('${scenario.query.replace(/'/g, "\\'")}')">
+                        <div class="flex items-start space-x-2">
+                            <i class="fas fa-bug text-red-400 mt-1"></i>
+                            <div>
+                                <h4 class="font-semibold text-sm">${scenario.title}</h4>
+                                <p class="text-xs text-gray-400 mt-1">${scenario.description}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load scenarios:', error);
+            }
+        }
+
+        function useScenario(query) {
+            document.getElementById('query-input').value = query;
+            sendQuery();
+        }
+
+        function toggleScenarios() {
+            scenariosVisible = !scenariosVisible;
+            const scenarios = document.getElementById('scenarios');
+            const toggleText = document.getElementById('scenario-toggle-text');
+            const toggleIcon = document.getElementById('scenario-toggle-icon');
+            
+            if (scenariosVisible) {
+                scenarios.style.display = 'grid';
+                toggleText.textContent = 'Hide';
+                toggleIcon.className = 'fas fa-chevron-up ml-1';
+            } else {
+                scenarios.style.display = 'none';
+                toggleText.textContent = 'Show';
+                toggleIcon.className = 'fas fa-chevron-down ml-1';
+            }
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendQuery();
+            }
+        }
+
+        async function sendQuery() {
+            const input = document.getElementById('query-input');
+            const query = input.value.trim();
+            
+            if (!query) return;
+            
+            // Clear input
+            input.value = '';
+            
+            // Add user message
+            addMessage('user', query);
+            
+            // Show typing indicator
+            showTyping();
+            
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, top_k: 5 }),
+                });
+                
+                const data = await response.json();
+                
+                // Remove typing indicator
+                hideTyping();
+                
+                if (data.error) {
+                    addMessage('ai', `Error: ${data.error}`, [], 0);
+                } else {
+                    addMessage('ai', data.answer, data.sources, data.confidence);
+                }
+                
+            } catch (error) {
+                hideTyping();
+                addMessage('ai', `Failed to get response: ${error.message}`, [], 0);
+            }
+        }
+
+        function addMessage(type, content, sources = [], confidence = 0) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `flex ${type === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            if (type === 'user') {
+                div.innerHTML = `
+                    <div class="message-user rounded-lg p-4 max-w-2xl">
+                        <p class="text-white">${escapeHtml(content)}</p>
+                    </div>
+                `;
+            } else {
+                const sourceId = `sources-${Date.now()}`;
+                div.innerHTML = `
+                    <div class="message-ai rounded-lg p-4 max-w-3xl">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-robot text-sm"></i>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-2 mb-2">
+                                    <p class="text-sm text-gray-400">SystemStateRAG Assistant</p>
+                                    ${confidence > 0 ? `
+                                        <span class="text-xs px-2 py-0.5 rounded-full ${
+                                            confidence > 0.7 ? 'bg-green-900 text-green-300' :
+                                            confidence > 0.4 ? 'bg-yellow-900 text-yellow-300' :
+                                            'bg-red-900 text-red-300'
+                                        }">
+                                            ${Math.round(confidence * 100)}% confidence
+                                        </span>
+                                    ` : ''}
+                                </div>
+                                <div class="prose prose-invert text-gray-200">
+                                    ${marked.parse(content)}
+                                </div>
+                                ${sources && sources.length > 0 ? `
+                                    <div class="mt-4 border-t border-gray-700 pt-3">
+                                        <button onclick="toggleSources('${sourceId}')" 
+                                                class="flex items-center text-sm text-gray-400 hover:text-gray-200">
+                                            <i class="fas fa-database mr-2"></i>
+                                            Sources (${sources.length})
+                                            <i class="fas fa-chevron-down ml-2 transition-transform" id="${sourceId}-icon"></i>
+                                        </button>
+                                        <div id="${sourceId}" class="source-accordion mt-2">
+                                            ${sources.map(source => `
+                                                <div class="bg-gray-900 rounded p-2 mb-2 text-xs">
+                                                    <div class="flex items-center justify-between mb-1">
+                                                        <span class="font-semibold text-indigo-400">${source.component}</span>
+                                                        <span class="text-gray-500">${Math.round(source.similarity * 100)}% match</span>
+                                                    </div>
+                                                    <p class="text-gray-400">${source.type} - ${source.timestamp}</p>
+                                                    <p class="text-gray-300 mt-1">${source.summary}</p>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            messages.appendChild(div);
+            scrollToBottom();
+            
+            // Highlight code blocks
+            div.querySelectorAll('pre code').forEach(block => {
+                hljs.highlightElement(block);
+            });
+        }
+
+        function toggleSources(id) {
+            const sources = document.getElementById(id);
+            const icon = document.getElementById(`${id}-icon`);
+            
+            sources.classList.toggle('open');
+            icon.style.transform = sources.classList.contains('open') ? 'rotate(180deg)' : '';
+        }
+
+        function showTyping() {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.id = 'typing-indicator';
+            div.className = 'flex justify-start';
+            div.innerHTML = `
+                <div class="message-ai rounded-lg p-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center">
+                            <i class="fas fa-robot text-sm"></i>
+                        </div>
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            messages.appendChild(div);
+            scrollToBottom();
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.remove();
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        checkLLMStatus();
+        loadScenarios();
+        setInterval(checkLLMStatus, 30000);
+    </script>
+</body>
+</html>
