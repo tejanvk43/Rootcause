@@ -77,17 +77,120 @@ def retrieve_relevant_changes(
     """
     logger.info(f"Retrieving changes for query: {query[:100]}...")
     
-    # Embed the query
+    query_lower = query.lower()
+    
+    # STEP 1: Direct database search for software-related queries
+    # This catches install/uninstall questions immediately
+    software_keywords = ['node', 'python', 'java', 'nginx', 'docker', 'npm', 'git', 
+                         'install', 'uninstall', 'removed', 'package', 'software']
+    
+    direct_matches = []
+    if any(kw in query_lower for kw in software_keywords):
+        # Search database directly for matching changes
+        all_recent = database.get_changes(limit=100)
+        
+        for change in all_recent:
+            change_text = f"{change.component} {change.change_type} {change.details}".lower()
+            
+            # Check for keyword matches
+            query_words = [w for w in query_lower.split() if len(w) > 2]
+            matches = sum(1 for w in query_words if w in change_text)
+            
+            if matches > 0:
+                # Boost install/uninstall events
+                boost = 0.0
+                if change.change_type in ('installed', 'uninstalled', 'removed'):
+                    boost = 0.3
+                if 'msiinstaller' in change.component.lower():
+                    boost += 0.2
+                
+                similarity = min(0.99, 0.4 + (matches * 0.15) + boost)
+                
+                direct_matches.append({
+                    'id': f"db_{change.timestamp}",
+                    'similarity': similarity,
+                    'document': change.to_embedding_text(),
+                    'metadata': {
+                        'timestamp': change.timestamp,
+                        'component': change.component,
+                        'change_type': change.change_type,
+                        'category': change.category,
+                        'severity': change.severity,
+                        'details': str(change.details)[:200],
+                    },
+                    'distance': 1 - similarity,
+                })
+        
+        # Sort by similarity
+        direct_matches.sort(key=lambda x: x['similarity'], reverse=True)
+        logger.info(f"Found {len(direct_matches)} direct database matches")
+    
+    # STEP 2: Semantic search from vector store
     query_embedding = embedder.embed_single(query)
     
-    # Search vector store
     search_results = vector_store.search(
         query=query,
         query_embedding=query_embedding,
-        top_k=top_k,
+        top_k=top_k * 2,  # Get more to merge with direct matches
         category=category,
         component=component,
     )
+    
+    # STEP 3: Merge direct matches with semantic results (prioritize direct)
+    seen_ids = set()
+    merged_results = []
+    
+    # Add direct matches first (they're more relevant for specific queries)
+    for match in direct_matches[:top_k]:
+        key = f"{match['metadata']['timestamp']}_{match['metadata']['component']}"
+        if key not in seen_ids:
+            seen_ids.add(key)
+            merged_results.append(match)
+    
+    # Add semantic results
+    for result in search_results:
+        key = f"{result['metadata'].get('timestamp')}_{result['metadata'].get('component')}"
+        if key not in seen_ids:
+            seen_ids.add(key)
+            merged_results.append(result)
+    
+    # Final sort and limit
+    merged_results.sort(key=lambda x: x.get('similarity', 0), reverse=True)
+    search_results = merged_results[:top_k]
+    
+    # STEP 4: Check recent unindexed changes as final fallback
+    recent_unindexed = database.get_unindexed_changes(limit=20)
+    if recent_unindexed:
+        logger.info(f"Checking {len(recent_unindexed)} recent unindexed changes")
+        
+        keywords = [w for w in query_lower.split() if len(w) > 2]
+        
+        for change in recent_unindexed:
+            change_text = change.to_embedding_text().lower()
+            
+            # Check if any keyword matches
+            if any(kw in change_text for kw in keywords if len(kw) > 2):
+                # Calculate simple similarity (boost recent matches)
+                match_count = sum(1 for kw in keywords if kw in change_text and len(kw) > 2)
+                similarity = min(0.95, 0.5 + (match_count * 0.15))
+                
+                search_results.append({
+                    'id': f"recent_{change.timestamp}",
+                    'similarity': similarity,
+                    'document': change.to_embedding_text(),
+                    'metadata': {
+                        'timestamp': change.timestamp,
+                        'component': change.component,
+                        'change_type': change.change_type,
+                        'category': change.category,
+                        'severity': change.severity,
+                    },
+                    'distance': 1 - similarity,
+                })
+        
+        # Re-sort by similarity after adding recent matches
+        search_results.sort(key=lambda x: x.get('similarity', 0), reverse=True)
+        search_results = search_results[:top_k]
     
     # Get temporal context for top results
     temporal_context: Dict[str, List[ChangeEvent]] = {'before': [], 'after': []}

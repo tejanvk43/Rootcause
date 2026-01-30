@@ -135,6 +135,11 @@
                         class="text-gray-600 px-4 py-1.5 rounded text-sm hover:bg-gray-100">
                     <i class="fas fa-times mr-1"></i> Reset
                 </button>
+                <div class="flex-grow"></div>
+                <button onclick="forceReindex()" id="reindex-btn"
+                        class="bg-green-600 text-white px-4 py-1.5 rounded text-sm hover:bg-green-700">
+                    <i class="fas fa-sync mr-1"></i> Sync to Vector DB
+                </button>
             </div>
         </div>
 
@@ -349,6 +354,49 @@
             document.getElementById('filter-severity').value = '';
             document.getElementById('filter-component').value = '';
             loadChanges();
+        }
+
+        async function forceReindex() {
+            const btn = document.getElementById('reindex-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Syncing...';
+            btn.disabled = true;
+            
+            try {
+                const response = await fetch('/api/reindex', { method: 'POST' });
+                const data = await response.json();
+                
+                if (data.success) {
+                    btn.innerHTML = '<i class="fas fa-check mr-1"></i> ' + data.message;
+                    btn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                    btn.classList.add('bg-green-500');
+                    
+                    // Refresh stats
+                    loadStats();
+                    
+                    // Reset button after 3 seconds
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.classList.remove('bg-green-500');
+                        btn.classList.add('bg-green-600', 'hover:bg-green-700');
+                        btn.disabled = false;
+                    }, 3000);
+                } else {
+                    throw new Error(data.error || 'Reindex failed');
+                }
+            } catch (error) {
+                btn.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> Error';
+                btn.classList.remove('bg-green-600', 'hover:bg-green-700');
+                btn.classList.add('bg-red-500');
+                console.error('Reindex error:', error);
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('bg-red-500');
+                    btn.classList.add('bg-green-600', 'hover:bg-green-700');
+                    btn.disabled = false;
+                }, 3000);
+            }
         }
 
         // Initial load

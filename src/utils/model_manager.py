@@ -82,9 +82,16 @@ class ModelManager:
         
         try:
             client = get_ollama_client()
-            models = client.list()
+            response = client.list()
+            # Handle both old dict-style and new ListResponse object
+            if hasattr(response, 'models'):
+                models_list = response.models or []
+            elif isinstance(response, dict):
+                models_list = response.get('models', [])
+            else:
+                models_list = []
             self._ollama_available = True
-            logger.info(f"Ollama is running. Available models: {len(models.get('models', []))}")
+            logger.info(f"Ollama is running. Available models: {len(models_list)}")
             return True
         except Exception as e:
             self._ollama_available = False
@@ -104,8 +111,24 @@ class ModelManager:
         
         try:
             client = get_ollama_client()
-            result = client.list()
-            return result.get('models', [])
+            response = client.list()
+            # Handle both old dict-style and new ListResponse object
+            if hasattr(response, 'models'):
+                models_list = response.models or []
+            elif isinstance(response, dict):
+                models_list = response.get('models', [])
+            else:
+                models_list = []
+            # Convert model objects to dicts if needed
+            result = []
+            for m in models_list:
+                if hasattr(m, 'model'):
+                    result.append({'name': m.model, 'model': m.model})
+                elif isinstance(m, dict):
+                    result.append(m)
+                else:
+                    result.append({'name': str(m)})
+            return result
         except Exception as e:
             logger.error(f"Failed to list Ollama models: {e}")
             return []
@@ -121,8 +144,21 @@ class ModelManager:
             True if model is available
         """
         models = self.list_ollama_models()
+        # Normalize the search name (remove :latest suffix if present)
+        search_name = model_name.replace(':latest', '')
+        search_base = search_name.split(':')[0]
+        
         for model in models:
-            if model.get('name', '').startswith(model_name.split(':')[0]):
+            model_full_name = model.get('name', '') or model.get('model', '')
+            # Normalize the installed model name
+            model_normalized = model_full_name.replace(':latest', '')
+            model_base = model_normalized.split(':')[0]
+            
+            # Check for exact match or base name match with tag
+            if model_normalized == search_name or model_full_name == model_name:
+                return True
+            # Also check if base names match and tags match (phi3:mini matches phi3:mini:latest)
+            if model_base == search_base and (search_name in model_normalized or model_normalized in search_name):
                 return True
         return False
     
@@ -148,13 +184,22 @@ class ModelManager:
             for progress in ollama.pull(model_name, stream=True):
                 if progress_callback:
                     progress_callback(progress)
-                status = progress.get('status', '')
-                if 'pulling' in status:
-                    completed = progress.get('completed', 0)
-                    total = progress.get('total', 0)
-                    if total > 0:
-                        pct = (completed / total) * 100
-                        logger.debug(f"Download progress: {pct:.1f}%")
+                # Handle both dict and object-style progress
+                if hasattr(progress, 'status'):
+                    status = progress.status or ''
+                    completed = progress.completed or 0
+                    total = progress.total or 0
+                elif isinstance(progress, dict):
+                    status = progress.get('status', '')
+                    completed = progress.get('completed') or 0
+                    total = progress.get('total') or 0
+                else:
+                    status = ''
+                    completed = 0
+                    total = 0
+                if 'pulling' in status and total and total > 0:
+                    pct = (completed / total) * 100
+                    logger.debug(f"Download progress: {pct:.1f}%")
             
             logger.info(f"Successfully pulled model: {model_name}")
             return True

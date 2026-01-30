@@ -105,7 +105,7 @@ def register_routes(app: Flask) -> None:
             user_query = data['query']
             category = data.get('category')
             component = data.get('component')
-            top_k = min(int(data.get('top_k', 5)), 20)
+            top_k = min(int(data.get('top_k', 3)), 10)  # Reduced from 5 to 3 for faster responses
             
             # Get components
             database = current_app.database
@@ -144,6 +144,20 @@ def register_routes(app: Flask) -> None:
                 context_text=context_text,
             )
             
+            # Handle failed LLM generation
+            if not llm_result.get('success', False):
+                error_msg = llm_result.get('error', 'Failed to generate response')
+                return jsonify({
+                    'error': error_msg,
+                    'answer': f'Unable to generate an answer: {error_msg}',
+                    'success': False,
+                    'sources': [],
+                    'confidence': 0.0,
+                }), 200
+            
+            # Ensure answer is not None/empty
+            answer = llm_result.get('answer') or 'No response generated. Please try rephrasing your question.'
+            
             # Calculate confidence based on retrieval similarity
             confidence = 0.0
             if retrieval_result.relevant_changes:
@@ -151,7 +165,7 @@ def register_routes(app: Flask) -> None:
                 confidence = sum(similarities) / len(similarities)
             
             return jsonify({
-                'answer': llm_result.get('answer', 'Unable to generate answer'),
+                'answer': answer,
                 'success': llm_result.get('success', False),
                 'sources': [
                     {
@@ -234,44 +248,48 @@ def register_routes(app: Flask) -> None:
             'timestamp': datetime.now().isoformat(),
         })
     
+    @app.route('/api/reindex', methods=['POST'])
+    def force_reindex():
+        """Force re-index unindexed changes to vector store."""
+        try:
+            database = current_app.database
+            vector_store = current_app.vector_store
+            
+            if not database or not vector_store:
+                return jsonify({'error': 'Components not initialized'}), 500
+            
+            # Get unindexed changes
+            unindexed = database.get_unindexed_changes(limit=500)
+            
+            if not unindexed:
+                return jsonify({
+                    'success': True,
+                    'message': 'All changes already indexed',
+                    'indexed_count': 0,
+                    'total_documents': vector_store.get_count()
+                })
+            
+            # Index them
+            ids = vector_store.add_changes(unindexed)
+            
+            # Mark as indexed in database
+            for change in unindexed:
+                if hasattr(change, 'id') and change.id:
+                    database.mark_indexed([change.id])
+            
+            return jsonify({
+                'success': True,
+                'message': f'Indexed {len(ids)} new changes',
+                'indexed_count': len(ids),
+                'total_documents': vector_store.get_count()
+            })
+            
+        except Exception as e:
+            logger.error(f"Error during re-index: {e}")
+            return jsonify({'error': str(e)}), 500
+    
     # ============== Demo Scenarios ==============
     
-    @app.route('/api/demo/scenarios', methods=['GET'])
-    def get_demo_scenarios():
-        """Get list of demo troubleshooting scenarios."""
-        scenarios = [
-            {
-                'id': 'port-conflict',
-                'title': 'Port 80 Conflict',
-                'description': 'Apache and Nginx both trying to use port 80',
-                'query': 'Why is Nginx failing to start? I see errors about port 80.',
-            },
-            {
-                'id': 'config-error',
-                'title': 'Configuration Syntax Error',
-                'description': 'Invalid nginx.conf causing service failure',
-                'query': 'The nginx service keeps crashing after I edited the config. What did I break?',
-            },
-            {
-                'id': 'ssl-expired',
-                'title': 'SSL Certificate Expired',
-                'description': 'HTTPS connections failing due to expired certificate',
-                'query': 'Users are reporting SSL errors. What happened to our certificates?',
-            },
-            {
-                'id': 'permission-denied',
-                'title': 'Permission Denied',
-                'description': 'Service cannot write to log file',
-                'query': 'The application is showing permission denied errors. What changed?',
-            },
-            {
-                'id': 'dependency-failure',
-                'title': 'Service Dependency Failure',
-                'description': 'MySQL stopped, causing app connection failures',
-                'query': 'The web application cannot connect to the database. What happened?',
-            },
-        ]
-        
-        return jsonify({'scenarios': scenarios})
+    # Demo scenarios endpoint removed for production use
     
     logger.info("Routes registered")

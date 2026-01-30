@@ -1,12 +1,13 @@
-# SystemStateRAG 🖥️🤖
+# SystemStateVCS 🖥️🔐
 
-**Cross-platform system monitoring and AI-powered troubleshooting tool using only local, open-source models.**
+**Git-like Version Control for Infrastructure State + AI-powered Troubleshooting**
 
 ![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![Ollama](https://img.shields.io/badge/Ollama-Local%20LLM-green.svg)
+![MCP](https://img.shields.io/badge/MCP-Compatible-purple.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-SystemStateRAG monitors your system for configuration changes, service events, and errors, then uses RAG (Retrieval-Augmented Generation) with local AI models to help you troubleshoot issues.
+SystemStateVCS tracks infrastructure state changes as **content-addressed snapshots** (like Git commits), enabling version control for your system configuration, services, and network state. Combined with local RAG and MCP integration, AI coding tools can understand and query your infrastructure history.
 
 ## ✨ Features
 
@@ -119,17 +120,6 @@ Click "AI Chat" to access the troubleshooting assistant:
    - Send context to the local LLM
    - Return analysis with root cause and fix suggestions
 
-### Demo Scenarios
-
-Pre-loaded scenarios for testing:
-
-| Scenario | Description |
-|----------|-------------|
-| Port Conflict | Apache and Nginx both trying to use port 80 |
-| Config Error | Syntax error in nginx.conf |
-| SSL Expired | Certificate expiration warning |
-| Permission Denied | Service can't write to log file |
-| DB Dependency | MySQL stopped, causing app failures |
 
 ## 🛠️ Configuration
 
@@ -207,7 +197,7 @@ SystemStateRAG/
 | `/api/stats` | GET | System statistics |
 | `/api/system-state` | GET | Current system state |
 | `/api/health` | GET | Health check |
-| `/api/demo/scenarios` | GET | Demo scenarios |
+
 
 ### Query Example
 
@@ -219,12 +209,7 @@ curl -X POST http://localhost:5000/api/query \
 
 ## 🎯 Hackathon Optimizations
 
-This project is optimized for rapid demo and development:
 
-1. **phi3:mini** - Fastest local LLM with good quality
-2. **Pre-loaded demo data** - 50 realistic changes across 5 scenarios
-3. **Simple but functional UI** - Tailwind CSS, no build step
-4. **Focus on core value** - Monitoring → RAG → AI troubleshooting
 
 ## 🔒 Privacy
 

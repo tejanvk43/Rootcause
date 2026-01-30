@@ -103,21 +103,7 @@
 
     <!-- Main Content -->
     <main class="max-w-5xl mx-auto px-4 pt-20 pb-4">
-        <!-- Demo Scenarios -->
-        <div id="scenarios-panel" class="mb-4">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-semibold text-gray-400">
-                    <i class="fas fa-lightbulb mr-2 text-yellow-500"></i>Try a Demo Scenario
-                </h3>
-                <button onclick="toggleScenarios()" class="text-gray-500 hover:text-gray-300 text-sm">
-                    <span id="scenario-toggle-text">Hide</span>
-                    <i id="scenario-toggle-icon" class="fas fa-chevron-up ml-1"></i>
-                </button>
-            </div>
-            <div id="scenarios" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <!-- Scenarios will be loaded here -->
-            </div>
-        </div>
+        <!-- ...existing code... -->
 
         <!-- Chat Messages -->
         <div id="chat-container" class="chat-container bg-gray-800 rounded-lg overflow-y-auto mb-4 p-4">
@@ -181,7 +167,7 @@
             breaks: true,
         });
 
-        let scenariosVisible = true;
+        // ...existing code...
 
         async function checkLLMStatus() {
             try {
@@ -203,50 +189,7 @@
             }
         }
 
-        async function loadScenarios() {
-            try {
-                const response = await fetch('/api/demo/scenarios');
-                const data = await response.json();
-                
-                const container = document.getElementById('scenarios');
-                container.innerHTML = data.scenarios.map(scenario => `
-                    <div class="scenario-card bg-gray-700 rounded-lg p-3 cursor-pointer"
-                         onclick="useScenario('${scenario.query.replace(/'/g, "\\'")}')">
-                        <div class="flex items-start space-x-2">
-                            <i class="fas fa-bug text-red-400 mt-1"></i>
-                            <div>
-                                <h4 class="font-semibold text-sm">${scenario.title}</h4>
-                                <p class="text-xs text-gray-400 mt-1">${scenario.description}</p>
-                            </div>
-                        </div>
-                    </div>
-                `).join('');
-            } catch (error) {
-                console.error('Failed to load scenarios:', error);
-            }
-        }
-
-        function useScenario(query) {
-            document.getElementById('query-input').value = query;
-            sendQuery();
-        }
-
-        function toggleScenarios() {
-            scenariosVisible = !scenariosVisible;
-            const scenarios = document.getElementById('scenarios');
-            const toggleText = document.getElementById('scenario-toggle-text');
-            const toggleIcon = document.getElementById('scenario-toggle-icon');
-            
-            if (scenariosVisible) {
-                scenarios.style.display = 'grid';
-                toggleText.textContent = 'Hide';
-                toggleIcon.className = 'fas fa-chevron-up ml-1';
-            } else {
-                scenarios.style.display = 'none';
-                toggleText.textContent = 'Show';
-                toggleIcon.className = 'fas fa-chevron-down ml-1';
-            }
-        }
+        // ...existing code...
 
         function handleKeyDown(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -285,7 +228,9 @@
                 if (data.error) {
                     addMessage('ai', `Error: ${data.error}`, [], 0);
                 } else {
-                    addMessage('ai', data.answer, data.sources, data.confidence);
+                    // Handle null/empty responses
+                    const answer = data.answer || 'No response generated. Please try rephrasing your question.';
+                    addMessage('ai', answer, data.sources || [], data.confidence || 0);
                 }
                 
             } catch (error) {
@@ -327,7 +272,7 @@
                                     ` : ''}
                                 </div>
                                 <div class="prose prose-invert text-gray-200">
-                                    ${marked.parse(content)}
+                                    ${content ? marked.parse(content) : 'No response generated.'}
                                 </div>
                                 ${sources && sources.length > 0 ? `
                                     <div class="mt-4 border-t border-gray-700 pt-3">
@@ -415,7 +360,7 @@
 
         // Initialize
         checkLLMStatus();
-        loadScenarios();
+        // ...existing code...
         setInterval(checkLLMStatus, 30000);
     </script>
 </body>

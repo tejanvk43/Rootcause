@@ -23,22 +23,14 @@ class LocalReasoner:
     DEFAULT_MODEL = "phi3:mini"
     
     # System prompt for troubleshooting
-    SYSTEM_PROMPT = """You are an expert system administrator and DevOps engineer. 
-Your role is to analyze system changes and help troubleshoot issues.
+    SYSTEM_PROMPT = """You are an expert system administrator analyzing system changes.
 
-When analyzing issues:
-1. Look for patterns in the change history
-2. Consider temporal relationships (what changed before the error)
-3. Check for common root causes (configuration errors, port conflicts, permission issues)
-4. Provide specific, actionable recommendations
+Provide a CONCISE response with:
+1. **Root Cause**: Most likely issue (1-2 sentences)
+2. **Fix**: Specific commands or steps (3-5 bullet points max)
+3. **Prevention**: One key recommendation
 
-Always structure your response with:
-- Analysis: What you observe in the data
-- Root Cause: Most likely cause of the issue
-- Suggested Fix: Step-by-step solution
-- Prevention: How to prevent this in the future
-
-Be concise but thorough. Use technical language appropriate for system administrators."""
+Be brief and actionable. Skip unnecessary details."""
 
     def __init__(
         self,
@@ -74,7 +66,18 @@ Be concise but thorough. Use technical language appropriate for system administr
         try:
             import ollama
             models = ollama.list()
-            model_names = [m.get('name', '') for m in models.get('models', [])]
+            # Handle both dict formats: models['models'] or models.models
+            models_list = models.get('models', []) if isinstance(models, dict) else getattr(models, 'models', [])
+            
+            # Extract model names - handle both dict and object attributes
+            model_names = []
+            for m in models_list:
+                if isinstance(m, dict):
+                    name = m.get('name') or m.get('model', '')
+                else:
+                    name = getattr(m, 'name', None) or getattr(m, 'model', '')
+                if name:
+                    model_names.append(name)
             
             # Check if our model is available
             model_base = self.model_name.split(':')[0]
@@ -148,11 +151,10 @@ Be concise but thorough. Use technical language appropriate for system administr
         
         # Add response instructions
         sections.append("# Instructions")
-        sections.append("Based on the system changes and current state above, please provide:")
-        sections.append("1. **Analysis**: What patterns or issues do you see?")
-        sections.append("2. **Root Cause**: What is the most likely cause?")
-        sections.append("3. **Suggested Fix**: Step-by-step solution")
-        sections.append("4. **Prevention**: How to prevent this in the future")
+        sections.append("Provide a concise 3-part answer:")
+        sections.append("1. **Root Cause** (1-2 sentences)")
+        sections.append("2. **Fix** (3-5 specific steps)")
+        sections.append("3. **Prevention** (1 key recommendation)")
         
         return "\n".join(sections)
     
@@ -186,7 +188,7 @@ Be concise but thorough. Use technical language appropriate for system administr
         # Build context from changes if not provided
         if context_text is None:
             context_lines = []
-            for i, change in enumerate(relevant_changes, 1):
+            for i, change in enumerate(relevant_changes[:3], 1):  # Limit to top 3
                 metadata = change.get('metadata', {})
                 doc = change.get('document', '')
                 similarity = change.get('similarity', 0)
@@ -195,7 +197,7 @@ Be concise but thorough. Use technical language appropriate for system administr
                 context_lines.append(f"- Timestamp: {metadata.get('timestamp', 'Unknown')}")
                 context_lines.append(f"- Component: {metadata.get('component', 'Unknown')}")
                 context_lines.append(f"- Type: {metadata.get('change_type', 'Unknown')}")
-                context_lines.append(f"- Details: {doc}")
+                context_lines.append(f"- Details: {doc[:200]}")  # Truncate long details
                 context_lines.append("")
             
             context_text = "\n".join(context_lines)
@@ -216,7 +218,8 @@ Be concise but thorough. Use technical language appropriate for system administr
                 ],
                 options={
                     'temperature': self.temperature,
-                    'num_predict': 1024,  # Limit response length
+                    'num_predict': 400,  # Shorter, faster responses
+                    'num_ctx': 2048,  # Smaller context window
                 }
             )
             

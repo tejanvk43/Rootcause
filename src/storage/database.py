@@ -50,6 +50,27 @@ class Database:
         value TEXT,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
+    
+    CREATE TABLE IF NOT EXISTS chat_sessions (
+        id TEXT PRIMARY KEY,
+        title TEXT,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL,
+        role TEXT NOT NULL,
+        content TEXT NOT NULL,
+        sources TEXT,
+        confidence REAL DEFAULT 0.0,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (session_id) REFERENCES chat_sessions(id)
+    );
+    
+    CREATE INDEX IF NOT EXISTS idx_chat_messages_session ON chat_messages(session_id);
+    CREATE INDEX IF NOT EXISTS idx_chat_messages_created ON chat_messages(created_at);
     """
     
     def __init__(self, db_path: Path | str):
@@ -412,6 +433,118 @@ def init_db(db_path: Path | str) -> Database:
         Configured Database instance
     """
     return Database(db_path)
+
+
+# ============================================================================
+# Chat History Methods
+# ============================================================================
+
+import uuid
+
+class ChatHistory:
+    """Manages chat session history in the database."""
+    
+    def __init__(self, database: Database):
+        self.db = database
+    
+    def create_session(self, title: Optional[str] = None) -> str:
+        """Create a new chat session."""
+        session_id = str(uuid.uuid4())[:8]
+        now = datetime.now().isoformat()
+        
+        with self.db._get_connection() as conn:
+            conn.execute(
+                "INSERT INTO chat_sessions (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                (session_id, title or f"Chat {session_id}", now, now)
+            )
+            conn.commit()
+        
+        return session_id
+    
+    def add_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        sources: Optional[List[Dict]] = None,
+        confidence: float = 0.0
+    ) -> int:
+        """Add a message to a chat session."""
+        now = datetime.now().isoformat()
+        sources_json = json.dumps(sources) if sources else None
+        
+        with self.db._get_connection() as conn:
+            cursor = conn.execute(
+                """INSERT INTO chat_messages (session_id, role, content, sources, confidence, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (session_id, role, content, sources_json, confidence, now)
+            )
+            # Update session timestamp
+            conn.execute(
+                "UPDATE chat_sessions SET updated_at = ? WHERE id = ?",
+                (now, session_id)
+            )
+            conn.commit()
+            return cursor.lastrowid
+    
+    def get_session_messages(self, session_id: str, limit: int = 50) -> List[Dict]:
+        """Get all messages for a session."""
+        with self.db._get_connection() as conn:
+            cursor = conn.execute(
+                """SELECT id, role, content, sources, confidence, created_at
+                   FROM chat_messages WHERE session_id = ?
+                   ORDER BY created_at ASC LIMIT ?""",
+                (session_id, limit)
+            )
+            rows = cursor.fetchall()
+            
+        return [
+            {
+                'id': row[0],
+                'role': row[1],
+                'content': row[2],
+                'sources': json.loads(row[3]) if row[3] else [],
+                'confidence': row[4],
+                'created_at': row[5]
+            }
+            for row in rows
+        ]
+    
+    def get_sessions(self, limit: int = 20) -> List[Dict]:
+        """Get recent chat sessions."""
+        with self.db._get_connection() as conn:
+            cursor = conn.execute(
+                """SELECT id, title, created_at, updated_at
+                   FROM chat_sessions ORDER BY updated_at DESC LIMIT ?""",
+                (limit,)
+            )
+            rows = cursor.fetchall()
+        
+        return [
+            {
+                'id': row[0],
+                'title': row[1],
+                'created_at': row[2],
+                'updated_at': row[3]
+            }
+            for row in rows
+        ]
+    
+    def update_session_title(self, session_id: str, title: str) -> None:
+        """Update the title of a chat session."""
+        with self.db._get_connection() as conn:
+            conn.execute(
+                "UPDATE chat_sessions SET title = ? WHERE id = ?",
+                (title, session_id)
+            )
+            conn.commit()
+    
+    def delete_session(self, session_id: str) -> None:
+        """Delete a chat session and its messages."""
+        with self.db._get_connection() as conn:
+            conn.execute("DELETE FROM chat_messages WHERE session_id = ?", (session_id,))
+            conn.execute("DELETE FROM chat_sessions WHERE id = ?", (session_id,))
+            conn.commit()
 
 
 if __name__ == "__main__":

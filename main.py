@@ -129,12 +129,8 @@ class SystemStateRAG:
         logger.info("Initializing system monitor...")
         self._initialize_monitor(platform_info)
         
-        # Load demo data if database is empty
+        # Only log database stats, do not load demo data
         stats = self.database.get_stats()
-        if stats['total_changes'] == 0:
-            logger.info("Loading demo data...")
-            self._load_demo_data()
-        
         logger.info("=" * 60)
         logger.info("Initialization complete!")
         logger.info(f"  Database: {stats['total_changes']} changes")
@@ -171,168 +167,17 @@ class SystemStateRAG:
         except Exception as e:
             logger.error(f"Failed to save change: {e}")
     
-    def _load_demo_data(self) -> None:
-        """Load demo data from JSON file."""
-        demo_file = self.config.project_root / 'data' / 'demo_logs.json'
-        
-        if not demo_file.exists():
-            logger.warning("Demo data file not found, generating...")
-            self._generate_demo_data()
-            return
-        
-        try:
-            import json
-            with open(demo_file, 'r') as f:
-                demo_data = json.load(f)
-            
-            changes = []
-            for item in demo_data.get('changes', []):
-                change = ChangeEvent.from_dict(item)
-                changes.append(change)
-            
-            if changes:
-                # Insert into database
-                ids = self.database.insert_changes(changes)
-                logger.info(f"Loaded {len(ids)} demo changes")
-                
-                # Index in vector store
-                self._index_changes(changes)
-                
-        except Exception as e:
-            logger.error(f"Failed to load demo data: {e}")
-            self._generate_demo_data()
+    # Demo data loading is disabled for production use
+    # def _load_demo_data(self) -> None:
+    #     pass
     
-    def _generate_demo_data(self) -> None:
-        """Generate demo data for testing."""
-        from datetime import datetime, timedelta
-        import random
-        
-        logger.info("Generating demo data...")
-        
-        base_time = datetime.now() - timedelta(hours=24)
-        changes = []
-        
-        # Scenario 1: Port conflict
-        t = base_time + timedelta(hours=1)
-        changes.extend([
-            ChangeEvent.create(
-                category="service", component="apache", change_type="started",
-                details={"message": "Apache started successfully on port 80", "port": 80},
-                severity="info", timestamp=t
-            ),
-            ChangeEvent.create(
-                category="service", component="nginx", change_type="error",
-                details={"message": "Failed to bind to port 80: Address already in use", "error": "EADDRINUSE"},
-                severity="error", timestamp=t + timedelta(minutes=5)
-            ),
-        ])
-        
-        # Scenario 2: Config syntax error
-        t = base_time + timedelta(hours=3)
-        changes.extend([
-            ChangeEvent.create(
-                category="file", component="nginx", change_type="modified",
-                details={"file_path": "/etc/nginx/nginx.conf", "message": "Configuration file modified"},
-                severity="info", timestamp=t
-            ),
-            ChangeEvent.create(
-                category="service", component="nginx", change_type="error",
-                details={"message": "nginx: [emerg] unexpected '}' in /etc/nginx/nginx.conf:45", "error": "syntax error"},
-                severity="error", timestamp=t + timedelta(seconds=30)
-            ),
-        ])
-        
-        # Scenario 3: SSL certificate expiration
-        t = base_time + timedelta(hours=6)
-        changes.extend([
-            ChangeEvent.create(
-                category="file", component="ssl", change_type="warning",
-                details={"file_path": "/etc/ssl/certs/server.crt", "message": "SSL certificate expires in 7 days"},
-                severity="warning", timestamp=t
-            ),
-            ChangeEvent.create(
-                category="service", component="nginx", change_type="warning",
-                details={"message": "SSL certificate verification warning", "error": "certificate near expiration"},
-                severity="warning", timestamp=t + timedelta(hours=1)
-            ),
-        ])
-        
-        # Scenario 4: Permission denied
-        t = base_time + timedelta(hours=10)
-        changes.extend([
-            ChangeEvent.create(
-                category="file", component="app", change_type="error",
-                details={"file_path": "/var/log/app/access.log", "message": "Permission denied writing to log file"},
-                severity="error", timestamp=t
-            ),
-            ChangeEvent.create(
-                category="service", component="app", change_type="error",
-                details={"message": "Application crashed: cannot write to log file", "error": "EACCES"},
-                severity="error", timestamp=t + timedelta(seconds=5)
-            ),
-        ])
-        
-        # Scenario 5: Database dependency failure
-        t = base_time + timedelta(hours=15)
-        changes.extend([
-            ChangeEvent.create(
-                category="service", component="mysql", change_type="stopped",
-                details={"message": "MySQL service stopped", "reason": "manual stop"},
-                severity="warning", timestamp=t
-            ),
-            ChangeEvent.create(
-                category="service", component="webapp", change_type="error",
-                details={"message": "Connection refused to MySQL on localhost:3306", "error": "ECONNREFUSED"},
-                severity="error", timestamp=t + timedelta(seconds=10)
-            ),
-            ChangeEvent.create(
-                category="service", component="webapp", change_type="error",
-                details={"message": "Database connection pool exhausted, all requests failing"},
-                severity="critical", timestamp=t + timedelta(minutes=1)
-            ),
-        ])
-        
-        # Add some random normal changes
-        components = ['nginx', 'apache', 'mysql', 'redis', 'app']
-        for i in range(30):
-            t = base_time + timedelta(hours=random.uniform(0, 24))
-            comp = random.choice(components)
-            changes.append(ChangeEvent.create(
-                category=random.choice(["file", "service", "config"]),
-                component=comp,
-                change_type=random.choice(["modified", "started", "stopped"]),
-                details={"message": f"Routine change for {comp}"},
-                severity=random.choice(["info", "info", "info", "warning"]),
-                timestamp=t
-            ))
-        
-        # Sort by timestamp
-        changes.sort(key=lambda c: c.timestamp)
-        
-        # Insert into database
-        ids = self.database.insert_changes(changes)
-        logger.info(f"Generated {len(ids)} demo changes")
-        
-        # Index in vector store
-        self._index_changes(changes)
-        
-        # Save to file for future use
-        self._save_demo_data(changes)
+    # Demo data generation is disabled for production use
+    # def _generate_demo_data(self) -> None:
+    #     pass
     
-    def _save_demo_data(self, changes: list) -> None:
-        """Save demo data to JSON file."""
-        demo_file = self.config.project_root / 'data' / 'demo_logs.json'
-        demo_file.parent.mkdir(parents=True, exist_ok=True)
-        
-        import json
-        with open(demo_file, 'w') as f:
-            json.dump({
-                'description': 'Demo data for SystemStateRAG',
-                'generated': datetime.now().isoformat(),
-                'changes': [c.to_dict() for c in changes]
-            }, f, indent=2)
-        
-        logger.info(f"Saved demo data to {demo_file}")
+    # Demo data saving is disabled for production use
+    # def _save_demo_data(self, changes: list) -> None:
+    #     pass
     
     def _index_changes(self, changes: list) -> None:
         """Index changes in the vector store."""

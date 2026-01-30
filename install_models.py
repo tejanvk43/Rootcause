@@ -23,9 +23,16 @@ def check_ollama():
     
     try:
         import ollama
-        models = ollama.list()
+        response = ollama.list()
         print("✓ Ollama is running")
-        return True, models.get('models', [])
+        # Handle both old dict-style and new ListResponse object
+        if hasattr(response, 'models'):
+            models = response.models or []
+        elif isinstance(response, dict):
+            models = response.get('models', [])
+        else:
+            models = []
+        return True, models
     except ImportError:
         print("✗ Ollama Python package not installed")
         print("  Run: pip install ollama")
